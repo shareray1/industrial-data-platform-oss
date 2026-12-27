@@ -1,0 +1,85 @@
+<!doctype html>
+<html lang="zh-CN">
+<head>
+  <script defer src="/assets/demo.js"></script>
+  <meta charset="utf-8">
+  <meta name="viewport" content="width=device-width, initial-scale=1">
+  <title>冷冻数据 | 工艺水池智能运维</title>
+  <link rel="stylesheet" href="/assets/styles.css?v=20260704-chiller-health-detail">
+  <script defer src="/assets/api.js?v=20260811-legacy-v2"></script>
+  <script defer src="/assets/charts.js?v=20260811-legacy-v2"></script>
+  <script defer src="/assets/components.js?v=20260811-legacy-v2"></script>
+  <script defer src="/assets/app.js?v=20260811-legacy-v2"></script>
+</head>
+<body data-page="chiller-data">
+  <div class="app-shell">
+    <aside class="sidebar">
+      <a class="brand" href="/index.html"><span class="brand-mark"></span><span><strong>SmartOps</strong><small>Chiller Data</small></span></a>
+      <nav class="nav">
+        <a class="nav-link" href="/index.html">总览看板</a>
+        <a class="nav-link" href="/devices.html">设备监控</a>
+        <a class="nav-link" href="/water-data.html">供水数据</a>
+        <a class="nav-link active" href="/chiller-data.html">冷冻数据</a>
+        <a class="nav-link" href="/gas-data.html">供气数据</a>
+        <a class="nav-link" href="/barrel-weight.html">料桶重量</a>
+      </nav>
+      <div class="sidebar-note">
+        <span class="status-dot status-warn"></span>
+        <span>冷冻机页优先展示已接入状态，缺失功率点位不做误判</span>
+      </div>
+    </aside>
+    <main class="main">
+      <header class="topbar">
+        <div><p class="eyebrow">Chiller</p><h1>冷冻数据</h1></div>
+        <div class="topbar-meta water-status-stack">
+          <span id="chillerPlcStatus" class="pill pill-muted">冷冻PLC待采集</span>
+          <span class="water-status-line"><span id="apiStatus" class="pill pill-muted">连接中</span><span id="lastRefresh" class="muted">未刷新</span></span>
+        </div>
+      </header>
+
+      <section class="panel">
+        <div class="panel-head"><span class="eyebrow">Chiller Snapshot</span><span class="muted">温控、水路、压缩机与报警总览</span></div>
+        <div id="chillerMetrics"></div>
+      </section>
+
+      <details id="chillerDetailShell" class="detail-shell">
+        <summary>
+          <span><strong>运行细节与调试</strong><small>趋势、运行摘要、详细分组与原始点位</small></span>
+          <span class="pill pill-muted">展开</span>
+        </summary>
+        <div class="detail-shell-body">
+          <section class="panel">
+            <div id="chillerHealthDetails"></div>
+          </section>
+
+          <section class="two-col">
+            <article class="panel">
+              <div class="panel-head"><span class="eyebrow">Core Trend</span><span class="muted">PV、冷冻出水、冷却出水</span></div>
+              <div id="chillerTrendChart" class="chart-box large"></div>
+            </article>
+            <article class="panel">
+              <div class="panel-head"><span class="eyebrow">Run Summary</span><span class="muted">压缩机与报警概览</span></div>
+              <div id="chillerStatusList" class="trend-detail-list"></div>
+            </article>
+          </section>
+
+          <section class="panel">
+            <div class="panel-head"><span class="eyebrow">Grouped Readout</span><span class="muted">详细数据按用途折叠</span></div>
+            <div id="chillerGroupedPanels" class="chiller-group-stack"></div>
+          </section>
+
+          <section class="panel">
+            <details class="debug-details" id="chillerRawDetails">
+              <summary>
+                <span><span class="eyebrow">Raw Points</span><strong>原始点位 / 调试</strong></span>
+                <span class="pill pill-muted">默认折叠</span>
+              </summary>
+              <div id="chillerPointTable"></div>
+            </details>
+          </section>
+        </div>
+      </details>
+    </main>
+  </div>
+</body>
+</html>

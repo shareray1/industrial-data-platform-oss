@@ -1,0 +1,57 @@
+<!doctype html>
+<html lang="zh-CN">
+<head>
+  <script defer src="/assets/demo.js"></script>
+  <meta charset="utf-8">
+  <meta name="viewport" content="width=device-width, initial-scale=1">
+  <title>供气数据 | 工艺水池智能运维</title>
+  <link rel="stylesheet" href="/assets/styles.css">
+  <script defer src="/assets/api.js?v=20260811-legacy-v2"></script>
+  <script defer src="/assets/charts.js?v=20260811-legacy-v2"></script>
+  <script defer src="/assets/components.js?v=20260811-legacy-v2"></script>
+  <script defer src="/assets/app.js?v=20260811-legacy-v2"></script>
+</head>
+<body data-page="gas-data">
+  <div class="app-shell">
+    <aside class="sidebar">
+      <a class="brand" href="/index.html"><span class="brand-mark"></span><span><strong>SmartOps</strong><small>Gas Supply</small></span></a>
+      <nav class="nav">
+        <a class="nav-link" href="/index.html">总览看板</a>
+        <a class="nav-link" href="/devices.html">设备监控</a>
+        <a class="nav-link" href="/water-data.html">供水数据</a>
+        <a class="nav-link" href="/chiller-data.html">冷冻数据</a>
+        <a class="nav-link active" href="/gas-data.html">供气数据</a>
+        <a class="nav-link" href="/barrel-weight.html">料桶重量</a>
+      </nav>
+      <div class="sidebar-note">
+        <span class="status-dot status-warn"></span>
+        <span>当前仅保留部门级入口，供气点位后续接入后再展示实测数据</span>
+      </div>
+    </aside>
+    <main class="main">
+      <header class="topbar">
+        <div><p class="eyebrow">Gas Supply</p><h1>供气数据</h1></div>
+        <div class="topbar-meta"><span id="apiStatus" class="pill pill-muted">连接中</span><span id="lastRefresh" class="muted">未刷新</span></div>
+      </header>
+
+      <section class="system-banner state-warn">
+        <div>
+          <span class="banner-label">当前状态</span>
+          <strong>暂无供气点位接入</strong>
+        </div>
+        <p>本页已保留部门级入口，但不会展示虚构供气数据。后续接入真实点位后可直接扩展为状态卡、趋势图和设备列表。</p>
+      </section>
+
+      <section class="panel">
+        <div class="panel-head"><span class="eyebrow">Gas Status</span><span class="muted">当前数据目录为空</span></div>
+        <div id="gasEmptyState" class="empty">暂无供气点位接入</div>
+      </section>
+
+      <section class="panel">
+        <div class="panel-head"><span class="eyebrow">Page Note</span><span class="muted">只保留入口，不伪造读数</span></div>
+        <div id="gasStatusList" class="trend-detail-list"></div>
+      </section>
+    </main>
+  </div>
+</body>
+</html>

@@ -1,0 +1,86 @@
+[project]
+name = "industrial-data-platform"
+version = "0.2.0"
+description = "Industrial Data Platform phase 0/1 workspace"
+requires-python = ">=3.12"
+dependencies = [
+  "idp-config",
+  "idp-domain",
+  "idp-driver-base",
+  "idp-driver-mock",
+  "idp-edge-agent",
+  "idp-protocol",
+]
+
+[dependency-groups]
+dev = [
+  "mypy>=1.17,<2",
+  "pytest>=8.4,<9",
+  "pytest-asyncio>=1.1,<2",
+  "pytest-cov>=6.2,<7",
+  "ruff>=0.12,<0.13",
+  "types-pyyaml>=6.0.12.20250516",
+]
+
+[tool.uv]
+package = false
+
+[tool.uv.workspace]
+members = [
+  "apps/edge_agent",
+  "drivers/base",
+  "drivers/mock",
+  "drivers/protocols",
+  "packages/idp_config",
+  "packages/idp_domain",
+  "packages/idp_protocol",
+]
+
+[tool.uv.sources]
+idp-config = { workspace = true }
+idp-domain = { workspace = true }
+idp-driver-base = { workspace = true }
+idp-driver-mock = { workspace = true }
+idp-driver-protocols = { workspace = true }
+idp-edge-agent = { workspace = true }
+idp-protocol = { workspace = true }
+
+[tool.pytest.ini_options]
+addopts = "-ra --strict-config --strict-markers"
+asyncio_mode = "auto"
+testpaths = ["tests"]
+
+[tool.coverage.run]
+branch = true
+source = [
+  "idp_config",
+  "idp_domain",
+  "idp_driver_base",
+  "idp_driver_mock",
+  "idp_edge_agent",
+  "idp_protocol",
+]
+
+[tool.coverage.report]
+fail_under = 80
+show_missing = true
+
+[tool.ruff]
+line-length = 100
+target-version = "py312"
+
+[tool.ruff.lint]
+select = ["E", "F", "I", "UP", "B", "ASYNC", "RUF"]
+
+[tool.ruff.lint.per-file-ignores]
+"tests/**/*.py" = ["S101"]
+
+[tool.mypy]
+python_version = "3.12"
+strict = true
+warn_unreachable = true
+plugins = ["pydantic.mypy"]
+
+[[tool.mypy.overrides]]
+module = ["sqlalchemy.*"]
+ignore_missing_imports = true

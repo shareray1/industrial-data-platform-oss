@@ -1,0 +1,41 @@
+<!doctype html>
+<html lang="zh-CN">
+<head>
+  <script defer src="/assets/demo.js"></script>
+  <meta charset="utf-8">
+  <meta name="viewport" content="width=device-width, initial-scale=1">
+  <title>运行建议 | 工艺水池智能运维</title>
+  <link rel="stylesheet" href="/assets/styles.css">
+  <script defer src="/assets/api.js?v=20260811-legacy-v2"></script>
+  <script defer src="/assets/charts.js?v=20260811-legacy-v2"></script>
+  <script defer src="/assets/components.js?v=20260811-legacy-v2"></script>
+  <script defer src="/assets/app.js?v=20260811-legacy-v2"></script>
+</head>
+<body data-page="recommendations">
+  <div class="app-shell">
+    <aside class="sidebar">
+      <a class="brand" href="/index.html"><span class="brand-mark"></span><span><strong>SmartOps</strong><small>Advisory Mode</small></span></a>
+      <nav class="nav">
+        <a class="nav-link" href="/index.html">总览看板</a>
+        <a class="nav-link" href="/devices.html">设备监控</a>
+        <a class="nav-link" href="/water-data.html">供水数据</a>
+        <a class="nav-link" href="/chiller-data.html">冷冻数据</a>
+        <a class="nav-link" href="/gas-data.html">供气数据</a>
+      </nav>
+    </aside>
+    <main class="main">
+      <header class="topbar">
+        <div><p class="eyebrow">Recommendation</p><h1>运行建议</h1></div>
+        <div class="topbar-meta"><span id="apiStatus" class="pill pill-muted">连接中</span><span id="lastRefresh" class="muted">未刷新</span></div>
+      </header>
+      <section class="panel recommendation-detail">
+        <div id="recommendationCard"></div>
+      </section>
+      <section class="panel">
+        <div class="panel-head"><span class="eyebrow">Trigger Data</span><span class="muted">规则判断输入</span></div>
+        <div id="recommendationData"></div>
+      </section>
+    </main>
+  </div>
+</body>
+</html>

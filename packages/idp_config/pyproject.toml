@@ -1,0 +1,17 @@
+[project]
+name = "idp-config"
+version = "0.1.0"
+description = "IDP configuration models and loading"
+requires-python = ">=3.12"
+dependencies = [
+  "idp-domain",
+  "pydantic>=2.11,<3",
+  "pyyaml>=6.0.2,<7",
+]
+
+[tool.uv.sources]
+idp-domain = { workspace = true }
+
+[build-system]
+requires = ["hatchling"]
+build-backend = "hatchling.build"

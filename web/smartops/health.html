@@ -1,0 +1,505 @@
+<!DOCTYPE html>
+<html lang="zh-CN">
+<head>
+  <script defer src="/assets/demo.js"></script>
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width, initial-scale=1">
+<title>系统健康 | 工艺水池智能运维</title>
+<style>
+  * { box-sizing: border-box; margin: 0; padding: 0; }
+  body { font-family: -apple-system, "PingFang SC", "Microsoft YaHei", sans-serif; background: #f3f5f8; color: #1f2937; }
+  .nav { display: flex; flex-wrap: wrap; gap: 4px; background: #0f2740; padding: 10px 16px; align-items: center; }
+  .nav a { color: #cbd5e1; text-decoration: none; padding: 6px 14px; border-radius: 6px; font-size: 14px; }
+  .nav a:hover { background: #1e3a5f; color: #fff; }
+  .nav a.active { background: #2563eb; color: #fff; }
+  .wrap { max-width: 1100px; margin: 18px auto; padding: 0 16px; }
+  .banner { display: flex; align-items: center; gap: 14px; background: #fff; border-radius: 12px; padding: 16px 20px; margin-bottom: 16px; box-shadow: 0 1px 3px rgba(0,0,0,.08); }
+  .dot { width: 14px; height: 14px; border-radius: 50%; flex: 0 0 auto; }
+  .dot.ok { background: #16a34a; box-shadow: 0 0 0 4px #dcfce7; }
+  .dot.bad { background: #dc2626; box-shadow: 0 0 0 4px #fee2e2; }
+  .banner h1 { font-size: 20px; }
+  .banner .time { color: #6b7280; font-size: 13px; margin-left: auto; }
+  .cards { display: grid; grid-template-columns: repeat(auto-fit, minmax(320px, 1fr)); gap: 14px; }
+  .card { background: #fff; border-radius: 12px; padding: 16px 18px; box-shadow: 0 1px 3px rgba(0,0,0,.08); }
+  .card h2 { font-size: 15px; margin-bottom: 12px; display: flex; align-items: center; gap: 8px; }
+  .card.wide { grid-column: 1 / -1; }
+  .truth-note { background: #fff7ed; color: #9a3412; border: 1px solid #fed7aa; border-radius: 8px; padding: 9px 12px; margin-bottom: 14px; font-size: 13px; }
+  .evidence { overflow-x: auto; border: 1px solid #eef2f7; border-radius: 7px; }
+  .process-command { color: #64748b; overflow-wrap: anywhere; max-width: 440px; }
+  .role { white-space: nowrap; }
+  .warnrow { color: #b45309; }
+  .muted { color: #64748b; font-weight: 400; }
+  .tag { font-size: 12px; padding: 2px 10px; border-radius: 10px; }
+  .tag.ok { background: #dcfce7; color: #15803d; }
+  .tag.bad { background: #fee2e2; color: #b91c1c; }
+  .tag.warn { background: #fef3c7; color: #b45309; }
+  table { width: 100%; border-collapse: collapse; font-size: 13px; }
+  td, th { padding: 5px 8px; border-bottom: 1px solid #f1f5f9; text-align: left; }
+  th { color: #6b7280; font-weight: 500; }
+  .kv { display: grid; grid-template-columns: auto 1fr; gap: 4px 12px; font-size: 13px; }
+  .kv .k { color: #6b7280; }
+  .kv .v { font-weight: 600; }
+  .issues { margin-top: 14px; }
+  .issue { background: #fef2f2; border: 1px solid #fecaca; color: #b91c1c; border-radius: 8px; padding: 8px 12px; margin-bottom: 6px; font-size: 13px; }
+  .fresh { color: #15803d; }
+  .stale { color: #b91c1c; }
+  .okrow { color: #15803d; }
+  .badrow { color: #b91c1c; }
+  .data-table td, .data-table th { vertical-align: top; }
+  .data-table .value-main { font-weight: 700; color: #0f172a; }
+  .data-table .value-sub { display: block; color: #64748b; font-size: 12px; margin-top: 2px; }
+  .data-table .status-cell { white-space: nowrap; font-weight: 700; }
+  .tag.neutral { background: #e2e8f0; color: #475569; }
+  .tag.degraded { background: #fef3c7; color: #b45309; }
+  .tag.missing { background: #fee2e2; color: #b91c1c; }
+  .tag.informational { background: #e0f2fe; color: #0369a1; }
+  .source-note { color: #64748b; font-size: 12px; margin: -4px 0 10px; }
+  .causal-note { background: #fef2f2; color: #991b1b; border: 1px solid #fecaca; border-radius: 8px; padding: 10px 12px; margin-bottom: 12px; font-size: 13px; line-height: 1.6; }
+  .central-evidence-table td:first-child { white-space: nowrap; font-weight: 600; }
+  @media (max-width: 760px) {
+    .wrap { padding: 0 8px; }
+    .card { padding: 12px; }
+    .data-table { min-width: 780px; }
+  }
+</style>
+</head>
+<body>
+<nav class="nav">
+  <a href="/index.html">总览看板</a>
+  <a href="/devices.html">设备监控</a>
+  <a href="/water-data.html">供水数据</a>
+  <a href="/chiller-data.html">冷冻数据</a>
+  <a href="/gas-data.html">供气数据</a>
+  <a href="/barrel-weight.html">料桶重量</a>
+  <a class="active" href="/health.html">系统健康</a>
+</nav>
+<div class="wrap">
+  <div class="banner">
+    <span class="dot" id="bannerDot"></span>
+    <h1 id="bannerTitle">系统健康</h1>
+    <span class="time" id="updateTime">加载中…</span>
+  </div>
+  <div class="truth-note">事实口径：计划任务是调度器状态；实际进程和端口是运行事实；快照新鲜不代表持久化已追平。PLC 读取者按进程连接与设备快照交叉核对。SmartOps 实时展示只接受活动 OPC UA 采集器；MES 非 OPC UA 实时源未接入，旧 SQLite 值不用于实时展示。</div>
+  <div id="issues"></div>
+  <div class="cards">
+    <div class="card">
+      <h2>🖥 Windows 192.0.2.104（主生产 · UPS）<span class="tag ok" id="winTag">—</span></h2>
+      <h3 style="font-size:13px;color:#6b7280;margin:6px 0">计划任务</h3>
+      <div class="evidence"><table id="winTasks"></table></div>
+      <h3 style="font-size:13px;color:#6b7280;margin:10px 0 6px">实际进程（运行事实）</h3>
+      <div class="evidence"><table id="winProcesses"></table></div>
+      <h3 style="font-size:13px;color:#6b7280;margin:10px 0 6px">实际端口（监听事实）</h3>
+      <div class="evidence"><table id="winPorts"></table></div>
+      <h3 style="font-size:13px;color:#6b7280;margin:10px 0 6px">数据状态</h3>
+      <div class="kv" id="winData"></div>
+      <h3 style="font-size:13px;color:#6b7280;margin:10px 0 6px">中央库 PostgreSQL</h3>
+      <div class="kv" id="winPg"></div>
+      <div class="issues" id="winErrors"></div>
+    </div>
+    <div class="card">
+      <h2>🍎 Mac 192.0.2.23（<span id="macRoleLabel">容灾冷备用 · 家用</span>）<span class="tag ok" id="macTag">—</span></h2>
+      <h3 style="font-size:13px;color:#6b7280;margin:6px 0">任务</h3>
+      <div class="evidence"><table id="macTasks"></table></div>
+      <h3 style="font-size:13px;color:#6b7280;margin:10px 0 6px">实际进程（运行事实）</h3>
+      <div class="evidence"><table id="macProcesses"></table></div>
+      <h3 style="font-size:13px;color:#6b7280;margin:10px 0 6px">实际端口（监听事实）</h3>
+      <div class="evidence"><table id="macPorts"></table></div>
+      <h3 style="font-size:13px;color:#6b7280;margin:10px 0 6px">数据与持久化</h3>
+      <div class="kv" id="macData"></div>
+      <h3 style="font-size:13px;color:#6b7280;margin:10px 0 6px">smartops 前端</h3>
+      <div class="kv" id="macSmartops"></div>
+    </div>
+    <div class="card">
+      <h2>🔗 数据链路</h2>
+      <div class="kv" id="link"></div>
+    </div>
+    <div class="card wide">
+      <h2>🧭 Central 写入运行证据 <span class="tag neutral" id="centralEvidenceTag">未知 / 不可用</span></h2>
+      <p class="source-note" id="centralEvidenceMeta">证据来源和时间未知；本页只读取现有健康报告，不执行恢复动作。</p>
+  <div class="causal-note">当前主链：Windows OPC UA → Telegraf → NATS JetStream → Bento → PostgreSQL。旧链路中，Publisher 校验失败会阻断新的 MQTT 投递，PostgreSQL 零写入是下游症状；这些旧 Publisher / MQTT / SQLite 证据仅用于审计，不是当前实时写入依赖；本页为只读，未执行恢复动作。</div>
+      <div class="evidence"><table class="central-evidence-table" id="centralEvidenceTable"></table></div>
+    </div>
+    <div class="card wide">
+      <h2>📊 SmartOps 展示数据（真实读模型） <span class="tag neutral" id="dataTag">—</span></h2>
+      <p class="source-note" id="dataEvidence">数据源、最后 ingested_at、质量和覆盖率均来自 SmartOps 当前读模型；不以页面刷新时间代替数据时间。</p>
+      <div class="evidence"><table class="data-table" id="businessData"></table></div>
+    </div>
+    <div class="card wide">
+      <h2>🔌 PLC 实际读取者（证据矩阵）<span class="tag warn" id="plcTag">—</span></h2>
+      <div class="evidence"><table id="plcOwnership"></table></div>
+    </div>
+  </div>
+</div>
+<script>
+function el(id) { return document.getElementById(id); }
+function clear(node) { node.replaceChildren(); return node; }
+function textCell(value, className) { const cell = document.createElement("td"); cell.textContent = value == null || value === "" ? "—" : String(value); if (className) cell.className = className; return cell; }
+function headerRow(labels) { const row = document.createElement("tr"); labels.forEach(label => { const cell = document.createElement("th"); cell.textContent = label; row.appendChild(cell); }); return row; }
+function finiteNumber(value) { if (value == null || value === "") return null; const number = Number(value); return Number.isFinite(number) ? number : null; }
+function nonNegativeInteger(value) { if (value == null || (typeof value === "string" && value.trim() === "")) return null; if (typeof value !== "number" && typeof value !== "string") return null; const number = Number(value); return Number.isInteger(number) && number >= 0 ? number : null; }
+function ageClass(ageS, limit) { const age = finiteNumber(ageS); return age != null && age <= limit ? "fresh" : "stale"; }
+function ageText(ageS) { const age = finiteNumber(ageS); return age == null ? "未知" : (age < 60 ? age.toFixed(1) + "s" : Math.round(age / 60) + "m"); }
+function fmtTime(iso) { if (!iso) return "—"; const date = new Date(iso); return isNaN(date) ? iso : date.toLocaleString("zh-CN", {hour12:false}); }
+function setKV(id, entries) {
+  const node = clear(el(id));
+  entries.forEach(entry => { const key = document.createElement("span"); key.className = "k"; key.textContent = entry[0]; const value = document.createElement("span"); value.className = "v" + (entry[2] ? " " + entry[2] : ""); value.textContent = entry[1] == null || entry[1] === "" ? "—" : String(entry[1]); node.append(key, value); });
+}
+function taskState(task) { if (typeof task === "string") return task; if (!task) return "未知"; if (task.pid && task.pid !== "-") return (task.state || "运行中") + " (PID " + task.pid + ")"; return task.state || "未运行"; }
+function taskMeaning(state) { if (state === "Running" || state === "running") return "调度器标记运行；仍需看实际进程"; if (state === "Ready" || state === "waiting") return "已注册但当前未运行/等待触发"; if (state === "Disabled" || state === "disabled") return "明确禁用"; return "未确认"; }
+function renderTasks(tasks, id) {
+  const table = clear(el(id)); table.appendChild(headerRow(["任务", "调度状态", "解释"]));
+  Object.keys(tasks || {}).sort().forEach(name => { const state = taskState(tasks[name]); const row = document.createElement("tr"); const cls = state === "Running" || state === "running" ? "okrow" : state === "Disabled" || state === "disabled" ? "badrow" : "warnrow"; row.append(textCell(name), textCell(state, cls), textCell(taskMeaning(state), "muted")); table.appendChild(row); });
+}
+function roleLabel(role) {
+  return {"edge-read-only":"Edge 只读", "windows-plc-interaction":"PLC Interaction", "legacy-floor-interaction":"旧版二楼三楼交互脚本", "unknown":"未知角色"}[role] || role || "未知角色";
+}
+function observedReaderLabel(reader) {
+  const host = reader && reader.source === "windows" ? "Windows " : reader && reader.source === "mac" ? "Mac " : "未知主机 ";
+  return host + roleLabel(reader && reader.role);
+}
+function renderProcesses(processes, id) {
+  const table = clear(el(id)); table.appendChild(headerRow(["PID", "角色", "进程", "命令证据"]));
+  (processes || []).slice().sort((a,b) => Number(a.pid) - Number(b.pid)).forEach(process => { const row = document.createElement("tr"); row.append(textCell(process.pid), textCell(roleLabel(process.role), "role"), textCell(process.name), textCell(process.command, "process-command")); table.appendChild(row); });
+  if (!(processes || []).length) { const row = document.createElement("tr"); row.appendChild(textCell("未发现实际进程", "stale")); table.appendChild(row); }
+}
+function renderPorts(ports, owners, id) {
+  const ownerByPort = {}; (owners || []).forEach(owner => { ownerByPort[String(owner.port)] = owner; }); const table = clear(el(id)); table.appendChild(headerRow(["端口", "实测", "PID / 进程", "角色"]));
+  Object.keys(ports || {}).forEach(port => { const owner = ownerByPort[String(port)]; const listening = Boolean(ports[port]); const row = document.createElement("tr"); row.append(textCell(port), textCell(listening ? "监听中" : "未监听", listening ? "okrow" : "badrow"), textCell(owner ? owner.pid + " / " + owner.process : "—"), textCell(owner ? owner.role : "—")); table.appendChild(row); });
+}
+function renderErrors(errors, id) { const node = clear(el(id)); (errors || []).slice(0, 3).forEach(error => { const issue = document.createElement("div"); issue.className = "issue"; issue.textContent = (error.log || "日志") + ": " + (error.line || ""); node.appendChild(issue); }); }
+function qualitySummary(counts) { return (counts || []).reduce((sum, item) => { sum.points += Number(item.point_count || 0); sum.good += Number(item.good || 0); sum.stale += Number(item.stale || 0); sum.bad += Number(item.bad || 0); return sum; }, {points:0, good:0, stale:0, bad:0}); }
+function renderTruthData(host, id) {
+  const truth = host.truth || {};
+  const sections = host.sections || {};
+  const files = sections.edge_files || {};
+  const summary = qualitySummary(truth.device_counts);
+  const valid = truth.snapshot_valid === true;
+  const combined = files["current-state-combined.json"] || {};
+  const compatibility = files["current-state.json"] || {};
+  const entries = [
+    ["实际快照", valid ? "有效" : (truth.snapshot_error || "未确认"), valid ? "fresh" : "stale"],
+    ["combined 快照年龄", combined.age_s == null ? "未知" : ageText(combined.age_s), combined.age_s == null ? "stale" : ageClass(combined.age_s, 15)],
+    ["current-state 兼容快照", compatibility.age_s == null ? "未知" : ageText(compatibility.age_s), compatibility.age_s == null ? "stale" : ageClass(compatibility.age_s, 15)],
+    ["点位 / GOOD", summary.points + " / " + summary.good, summary.stale || summary.bad ? "warnrow" : "fresh"],
+    ["STALE / BAD", summary.stale + " / " + summary.bad, summary.stale || summary.bad ? "stale" : "fresh"],
+    ["快照不等于中央提交", "必须另看 PostgreSQL 写入", "warnrow"],
+  ];
+  if (truth.acquisition_active != null) entries.push(["实际采集进程", truth.acquisition_active ? "运行中" : "未运行", truth.acquisition_active ? "fresh" : "stale"]);
+  setKV(id, entries);
+}
+function renderMacData(mac) {
+  const truth = mac.truth || {};
+  const summary = qualitySummary(truth.device_counts);
+  const durable = truth.durable || {};
+  const counts = durable.outbox_counts || {};
+  const known = durable.status !== "error";
+  const pending = known ? finiteNumber(counts.PENDING) : null;
+  const spoolPending = known ? finiteNumber(durable.spool_pending) : null;
+  const spoolState = durable.spool_state;
+  const sending = known ? finiteNumber(counts.SENDING) : null;
+  const failed = known ? finiteNumber(counts.FAILED) : null;
+  const pendingLabel = durable.status === "error" ? (durable.error || "未知") : (pending == null ? "未知" : pending.toLocaleString());
+  const pendingState = durable.pending_state || (pending == null ? "unknown" : "未标注");
+  const pendingStateLabel = {"cold-standby-last-known":"冷备用最后已知", "active-backlog":"活跃下游积压", "active-clear":"活跃下游已清空", "unknown":"未知"}[pendingState] || pendingState;
+  const pendingClass = durable.status === "error" || pendingState === "unknown" || pendingState === "error" ? "stale" : pendingState === "active-backlog" ? "warnrow" : "muted";
+  setKV("macData", [
+    ["实际角色", mac.role === "active-read-only-shadow" ? "实际采集中（只读影子）" : "冷备用"],
+    ["快照状态", truth.snapshot_valid ? ageText(truth.snapshot_age_s) : (truth.snapshot_error || "未确认"), truth.snapshot_valid ? ageClass(truth.snapshot_age_s, 15) : "stale"],
+    ["点位 / GOOD", summary.points + " / " + summary.good, summary.stale || summary.bad ? "warnrow" : "fresh"],
+    ["STALE / BAD", summary.stale + " / " + summary.bad, summary.stale || summary.bad ? "stale" : "fresh"],
+    ["Outbox PENDING", pendingLabel, pendingClass],
+    ["Journal spool_pending", spoolState === "absent" ? "已清理" : spoolPending == null ? "未知" : spoolPending.toLocaleString(), spoolState === "absent" ? "muted" : spoolPending == null ? "stale" : "muted"],
+    ["PENDING 口径", pendingStateLabel, pendingState === "unknown" || pendingState === "error" ? "stale" : "muted"],
+    ["PENDING 证据年龄", ageText(durable.pending_evidence_age_s), durable.pending_evidence_age_s == null ? "stale" : "muted"],
+    ["发送中 / FAILED", (sending == null ? "未知" : sending) + " / " + (failed == null ? "未知" : failed), durable.status === "error" || failed == null || failed > 0 ? "stale" : "fresh"],
+  ]);
+}
+const BUSINESS_DATA_GROUPS = [
+  { key: "pt100", label: "水温", note: "水池与回水温度" },
+  { key: "ubibot", label: "环境数据", note: "UbiBot 温湿度与露点 · 5 个实时点", codes: ["ambient_temp_c", "ambient_wet_bulb_c", "ambient_dry_bulb_c", "ambient_dew_point_c", "ambient_rh_pct"] },
+  { key: "mes", label: "MES 设备状态", note: "设备总数、运行数与故障数" },
+  { key: "plc_pump_tower", label: "水泵 / 冷却塔", note: "泵状态、频率、压力与回水" },
+  { key: "plc_chiller", label: "冷冻机", note: "冷冻机温度、频率与报警" },
+  { key: "barrel_weight", label: "料仓重量 · PERT", note: "一期电子磅 · 8 个料桶", codes: Array.from({length: 8}, (_, i) => "phase_1_barrel_" + (i + 1) + "_weight_kg") },
+  { key: "barrel_weight", label: "料仓重量 · PPR", note: "二期电子磅 · 4 个料桶", codes: Array.from({length: 4}, (_, i) => "phase_2_barrel_" + (i + 1) + "_weight_kg") },
+];
+function healthStatusText(status) {
+  return {ok:"数据新鲜", stale:"数据过期", missing:"数据缺失", unavailable:"实时源不可用", degraded:"质量降级", error:"检查失败", partial:"覆盖不完整"}[status] || "未知";
+}
+function healthStatusClass(status) {
+  return status === "ok" ? "okrow" : status === "degraded" || status === "partial" ? "warnrow" : "stale";
+}
+function pointDisplay(point) {
+  if (!point || (point.value == null && (point.text_value == null || String(point.text_value).trim() === ""))) return "未知";
+  const raw = point.value == null ? point.text_value : point.value;
+  if (typeof raw === "number" && !Number.isFinite(raw)) return "未知";
+  const value = typeof raw === "number" ? Number(raw).toLocaleString("zh-CN", {maximumFractionDigits: 2}) : String(raw);
+  return point.unit ? value + " " + point.unit : value;
+}
+function timestampAge(iso) {
+  if (!iso) return null;
+  const time = new Date(iso).getTime();
+  return Number.isFinite(time) ? Math.max(0, (Date.now() - time) / 1000) : null;
+}
+function groupQuality(points, codes) {
+  const counts = {};
+  codes.forEach(code => {
+    const point = points[code];
+    if (!point) return;
+    const hasValue = (point.value != null && (typeof point.value !== "number" || Number.isFinite(point.value))) || (point.text_value != null && String(point.text_value).trim() !== "");
+    const quality = hasValue ? String(point.quality || "unknown").toLowerCase() : "unknown";
+    counts[quality] = (counts[quality] || 0) + 1;
+  });
+  const labels = Object.keys(counts).sort().map(key => key.toUpperCase() + " " + counts[key]);
+  return labels.length ? labels.join(" / ") : "未知";
+}
+function livePoints(payload) {
+  const source = payload && payload.live_source;
+  if (!source || source.live !== true || source.state !== "active") return {};
+  const points = payload.live_points;
+  return points && typeof points === "object" ? points : {};
+}
+function renderBusinessData(apiHealth, latestPayload, latestError, liveSource) {
+  const table = clear(el("businessData"));
+  table.appendChild(headerRow(["业务数据", "状态", "代表值", "最近 ingested_at", "年龄", "覆盖", "质量", "来源"]));
+    const groups = Object.fromEntries((apiHealth && apiHealth.groups || []).map(group => [group.code, group]));
+    const points = livePoints(latestPayload);
+    const latestUnavailable = Boolean(latestError);
+    let allHealthy = Boolean(apiHealth && apiHealth.status === "ok" && !latestUnavailable);
+  let anyKnown = false;
+  BUSINESS_DATA_GROUPS.forEach(definition => {
+    const group = groups[definition.key];
+    const codes = definition.codes || (group && group.expected_points) || [];
+    const realtimeGroup = Boolean(group && group.realtime_required === true && group.source_policy === "active-opcua-only");
+    const optionalGroup = Boolean(group && group.blocking === false && group.realtime_required === false);
+    const available = realtimeGroup ? (definition.codes ? definition.codes.filter(code => group && (group.available_points || []).includes(code)) : (group ? group.available_points || [] : [])) : [];
+    const pointCandidates = latestUnavailable || !realtimeGroup ? [] : definition.codes ? definition.codes.map(code => points[code]).filter(Boolean) : (group && group.latest_point ? [points[group.latest_point]] : []);
+    const representative = pointCandidates.filter(Boolean).sort((a, b) => String(b.ingested_at || "").localeCompare(String(a.ingested_at || "")))[0];
+    const latestAt = latestUnavailable || !realtimeGroup ? null : definition.codes ? pointCandidates.reduce((best, point) => !best || String(point.ingested_at || "") > String(best.ingested_at || "") ? point : best, null)?.ingested_at : group?.latest_ingested_at;
+    const derivedAge = timestampAge(latestAt);
+    const age = optionalGroup ? null : definition.codes && derivedAge != null ? derivedAge : group?.age_seconds;
+    const expected = codes.length || (group && group.expected_points || []).length;
+    const covered = latestUnavailable || !realtimeGroup ? null : definition.codes ? available.length : group ? Number(group.available_count ?? available.length) : 0;
+    let status = latestUnavailable ? "error" : group ? String(group.status || "unknown") : "missing";
+    if (definition.codes && expected && covered < expected && status === "ok") status = "partial";
+    if (status !== "ok" && (!group || group.blocking !== false)) allHealthy = false;
+    if (group) anyKnown = true;
+    const sourceValues = latestUnavailable || !realtimeGroup ? [] : definition.codes ? pointCandidates.map(point => point.source).filter(Boolean) : (group?.sources || []);
+    const uniqueSources = [...new Set(sourceValues)];
+    const quality = latestUnavailable || !realtimeGroup ? (optionalGroup ? "非实时源" : "未知") : definition.codes ? groupQuality(points, definition.codes) : Object.entries(group?.quality_counts || {}).map(([key, value]) => key.toUpperCase() + " " + value).join(" / ") || "未知";
+    const statusLabel = optionalGroup ? (status === "ok" ? "非实时缓存（不用于实时）" : "非 OPC UA 实时源未接入") : healthStatusText(status);
+    const sourceLabel = optionalGroup ? "非 OPC UA 实时源未接入/旧缓存不用于实时" : (uniqueSources.length ? uniqueSources.join("、") : (latestError ? "读模型获取失败" : "未知"));
+    const row = document.createElement("tr");
+    row.append(
+      textCell(definition.label + " · " + definition.note),
+      textCell(statusLabel, "status-cell " + (optionalGroup ? "muted" : healthStatusClass(status))),
+      textCell(pointDisplay(representative), "value-main"),
+      textCell(latestAt ? fmtTime(latestAt) : "未知"),
+      textCell(age == null ? "未知" : ageText(age), age == null ? "stale" : ageClass(age, group?.stale_after_seconds ?? 120)),
+      textCell(covered == null ? "未知" : covered + " / " + (expected || "未知")),
+      textCell(quality),
+      textCell(sourceLabel, "value-sub"),
+    );
+    table.appendChild(row);
+  });
+  if (!anyKnown) {
+    const row = document.createElement("tr");
+    row.appendChild(textCell("SmartOps /api/health 未返回数据组：" + (latestError || "未知"), "stale"));
+    table.appendChild(row);
+  }
+  const dataTag = el("dataTag");
+  dataTag.textContent = latestError ? "读取失败" : !anyKnown ? "未知" : allHealthy ? "数据健康" : "数据有缺口";
+  dataTag.className = "tag " + (latestError ? "bad" : !anyKnown ? "missing" : allHealthy ? "ok" : "degraded");
+  const checkedAt = apiHealth?.checked_at ? "SmartOps API 检查于 " + fmtTime(apiHealth.checked_at) : "SmartOps API 检查时间未知";
+  const sourceText = liveSource?.live ? ((liveSource.endpoint_name || "未知") + " · " + (liveSource.endpoint_url || "") + " · 年龄 " + ageText(liveSource.age_seconds)) : "不可用（禁止使用旧缓存冒充实时）";
+  const latestNote = latestError ? "；当前实时值不可用：" + latestError : "；当前值来自活动 OPC UA 采集器";
+  el("dataEvidence").textContent = checkedAt + latestNote + "；实时源：" + sourceText + "；年龄以数据 ingested_at 计算，页面刷新时间不作为数据时间。";
+}
+function renderPlcMatrix(matrix) {
+  const table = clear(el("plcOwnership")); table.appendChild(headerRow(["PLC", "Windows Edge", "Windows PLC Interaction", "Mac Edge", "旧交互脚本", "实际读者角色", "读取者数", "重复严重级别", "连接/快照证据"]));
+  if (!matrix || !Array.isArray(matrix.rows)) { const row = document.createElement("tr"); row.append(textCell("PLC 读取证据未知 / 未验证", "badrow"), textCell("未知"), textCell("未知"), textCell("未知"), textCell("未知"), textCell("未知"), textCell("未知"), textCell("未知"), textCell("健康报告缺少 plc_ownership")); table.appendChild(row); return; }
+  (matrix.rows || []).forEach(item => { const severity = ["unsafe", "informational", "none"].includes(item.duplicate_severity) ? item.duplicate_severity : "unknown"; const severityLabel = {unsafe:"unsafe · 阻断", informational:"informational · 允许只读并行", none:"none"}[severity] || "unknown · 未知 / 未验证"; const severityClass = severity === "unsafe" ? "badrow" : severity === "informational" ? "warnrow" : severity === "none" ? "okrow" : "stale"; const roles = (item.reader_instances || []).map(observedReaderLabel); const fallbackRoles = (item.reader_roles || []).map(roleLabel); const row = document.createElement("tr"); row.append(textCell(item.display_name + " · " + item.host), textCell(item.windows_edge ? "是（只读）" : "否", item.windows_edge ? "okrow" : "muted"), textCell(item.windows_plc_interaction ? "是（实际连接）" : "否", item.windows_plc_interaction ? "warnrow" : "muted"), textCell(item.mac_edge ? "是（只读）" : "否", item.mac_edge ? "okrow" : "muted"), textCell(item.legacy_interaction ? "是（实际连接）" : "否", item.legacy_interaction ? "warnrow" : "muted"), textCell(roles.length ? roles.join("、") : fallbackRoles.length ? fallbackRoles.join("、") : "无实际读者"), textCell(item.reader_count, item.unsafe_duplicate ? "badrow" : item.duplicate_readers ? "warnrow" : "okrow"), textCell(severityLabel, severityClass), textCell((item.evidence || []).join("；") + "；会话策略=" + (item.session_policy || "未知") + "；允许并行=" + (item.parallel_read_allowed == null ? "未知" : item.parallel_read_allowed ? "是" : "否") + "；点位 W/M=" + item.windows_points + "/" + item.mac_points)); table.appendChild(row); });
+}
+function scalarValue(value) {
+  return value == null || typeof value === "object" ? null : value;
+}
+function readPath(root, path) {
+  if (!root || typeof root !== "object") return null;
+  return path.split(".").reduce((value, key) => value && typeof value === "object" ? value[key] : null, root);
+}
+function readScalar(roots, paths) {
+  for (const root of roots) for (const path of paths) { const value = scalarValue(readPath(root, path)); if (value != null && value !== "") return value; }
+  return null;
+}
+function readObject(roots, paths) {
+  for (const root of roots) for (const path of paths) { const value = readPath(root, path); if (value && typeof value === "object" && !Array.isArray(value)) return value; }
+  return null;
+}
+function displayEvidenceValue(value) {
+  return value == null || value === "" ? "未知 / 不可用" : String(value);
+}
+function evidenceInteger(value) {
+  return nonNegativeInteger(value);
+}
+function renderCentralEvidence(health, apiHealthPayload) {
+  const sections = health && health.windows && health.windows.sections || {};
+  const evidence = readObject([sections, health, apiHealthPayload], ["central_evidence", "centralEvidence", "central_status", "centralStatus", "central.health", "central_health"]);
+  const roots = [evidence, sections, health, apiHealthPayload].filter(Boolean);
+  const publisher = readObject([evidence, ...roots].filter(Boolean), ["publisher", "publisher_status", "journal_publisher", "journal_publisher_status"]);
+  const journal = readObject([evidence, ...roots].filter(Boolean), ["journal", "journal_status"]);
+  const mqtt = readObject([evidence, ...roots].filter(Boolean), ["mqtt", "mqtt_status"]);
+  const committer = readObject([evidence, ...roots].filter(Boolean), ["committer", "committer_status", "journal_committer", "journal_committer_status"]);
+  const redpanda = readObject([evidence, ...roots].filter(Boolean), ["redpanda_connect", "redpandaConnect", "central_writer"]);
+  const bento = readObject([evidence, ...roots].filter(Boolean), ["bento", "bento_writer", "history_writer_bento"]);
+  const backpressure = readObject([evidence, ...roots].filter(Boolean), ["backpressure", "backpressure_status", "persistence_backpressure"]);
+  const ingestor = readObject([evidence, ...roots].filter(Boolean), ["central_ingestor", "centralIngestor", "ingestor", "central_ingestor_status", "ingestor_status"]);
+  const validation = readObject([publisher, evidence, ...roots].filter(Boolean), ["validation_failure", "validationFailure", "publisher.validation_failure", "publisher.validationFailure"]);
+  const evidenceSource = readScalar([evidence, ...roots].filter(Boolean), ["evidence_source", "source", "report_source", "status_source"]) || (evidence ? "/api/system-health · Central evidence" : null);
+  const evidenceAt = readScalar([evidence, ...roots].filter(Boolean), ["evidence_timestamp", "evidence_at", "observed_at", "collected_at", "updated_at", "generated_at"]);
+  const publisherRoots = [publisher, evidence].filter(Boolean);
+  const publisherState = readScalar(publisherRoots, ["state", "status", "publisher_state", "publisher_status"]);
+  const validationReason = readScalar([validation].filter(Boolean), ["validation_error", "validation_failure", "reason", "error", "message", "last_validation_failure"])
+    || readScalar([publisher].filter(Boolean), ["validation_error", "error"])
+    || readScalar([evidence].filter(Boolean), ["validation_error", "validation_failure", "reason", "error", "message", "last_validation_failure"]);
+  const validationRoots = [validation, publisher, evidence].filter(Boolean);
+  const sampleIdentity = readScalar(validationRoots, ["sample_identity", "sample_id", "sample", "actual_identity"]);
+  const envelopeIdentity = readScalar(validationRoots, ["envelope_identity", "envelope_id", "envelope", "expected_identity"]);
+  const validationText = sampleIdentity != null && envelopeIdentity != null ? String(sampleIdentity) + " ≠ " + String(envelopeIdentity) : validationReason || "未知 / 不可用";
+  const mqttRoots = [mqtt, publisher, evidence].filter(Boolean);
+  const journalRoots = [journal, committer, publisher, evidence].filter(Boolean);
+  const mqttCursor = evidenceInteger(readScalar(mqttRoots, ["cursor", "mqtt_cursor", "mqtt.cursor", "journal.consumer.cursor", "consumer.cursor"]));
+  const journalHead = evidenceInteger(readScalar(journalRoots, ["head", "journal_head", "journal.head"]));
+  const reportedLag = evidenceInteger(readScalar(mqttRoots, ["lag", "cursor_lag", "mqtt_lag", "mqtt.lag", "journal.consumer.lag", "consumer.lag"]));
+  const lag = reportedLag != null ? reportedLag : mqttCursor != null && journalHead != null && journalHead >= mqttCursor ? journalHead - mqttCursor : null;
+  const ingestorRoots = [ingestor, evidence].filter(Boolean);
+  const lastReceived = readScalar(ingestorRoots, ["last_received_at", "ingestor.last_received_at", "central_ingestor.last_received_at"]);
+  const lastCommitted = readScalar(ingestorRoots, ["last_committed_at", "ingestor.last_committed_at", "central_ingestor.last_committed_at"]);
+  const mqttConnected = readScalar(ingestorRoots, ["mqtt_connected", "ingestor.mqtt_connected", "central_ingestor.mqtt_connected"]);
+  const queueDepth = evidenceInteger(readScalar(ingestorRoots, ["queue_depth", "ingestor.queue_depth", "central_ingestor.queue_depth"]));
+  const commitFailures = evidenceInteger(readScalar(ingestorRoots, ["commit_failures", "ingestor.commit_failures", "central_ingestor.commit_failures"]));
+  const ingestorHealth = readScalar(ingestorRoots, ["health", "ingestor.health", "central_ingestor.health"]);
+  const committerRoots = [committer, evidence].filter(Boolean);
+  const redpandaRoots = [redpanda, evidence].filter(Boolean);
+  const bentoRoots = [bento, evidence].filter(Boolean);
+  const redpandaReady = readScalar(redpandaRoots, ["ready", "redpanda_ready", "central_writer_ready"]);
+  const redpandaStatusCode = readScalar(redpandaRoots, ["status_code", "http_status", "statusCode"]);
+  const bentoReady = readScalar(bentoRoots, ["ready", "bento_ready", "history_writer_ready"]);
+  const bentoStatusCode = readScalar(bentoRoots, ["status_code", "http_status", "statusCode"]);
+  const redpandaPort = readScalar(redpandaRoots, ["port", "http_port"]) || 4196;
+  const bentoPort = readScalar(bentoRoots, ["port", "http_port"]) || 4197;
+  const centralWriterReady = bentoReady === true || redpandaReady === true;
+  const committerState = readScalar(committerRoots, ["state", "status", "committer_state", "committer_status"]);
+  const realtimePending = evidenceInteger(readScalar(committerRoots, ["realtime_pending", "lane_depth.realtime", "realtime.items"]));
+  const historyPending = evidenceInteger(readScalar(committerRoots, ["history_pending", "lane_depth.history", "history.items"]));
+  const spoolItems = evidenceInteger(readScalar(committerRoots, ["spool_items", "spool.items"]));
+  const drainRate = finiteNumber(readScalar(committerRoots, ["drain_rate", "drain_rate_records_per_second"]));
+  // After the OSS history cutover, the old Publisher/Committer/ingestor
+  // evidence remains useful for audit but must not look like an active
+  // Central writer or a current failure.
+  const legacyWriterRetired = redpandaReady === true || bentoReady === true;
+  const activeWriterName = redpandaReady === true ? "Redpanda Connect" : bentoReady === true ? "Bento" : "未知 / 未验证";
+  const committerText = legacyWriterRetired ? `已退役（${activeWriterName} 接管）` : (committerState || "未知 / 不可用");
+  const legacyEvidenceText = legacyWriterRetired ? "已退役 / 仅审计" : null;
+  const bpStream = backpressure && backpressure.stream || {};
+  const bpConsumer = backpressure && backpressure.consumer || {};
+  const bpWriter = backpressure && backpressure.writer || {};
+  const bpRates = backpressure && backpressure.rates || {};
+  const bpState = readScalar([backpressure].filter(Boolean), ["state", "status"]);
+  const bpReason = readScalar([backpressure].filter(Boolean), ["state_reason", "reason"]);
+  const bpRatio = finiteNumber(bpStream.occupancy_ratio);
+  const bpBytes = evidenceInteger(bpStream.bytes);
+  const bpMaxBytes = evidenceInteger(bpStream.max_bytes);
+  const bpMessages = evidenceInteger(bpStream.messages);
+  const bpMaxAgeSeconds = finiteNumber(bpStream.max_age_seconds);
+  const bpOccupancy = bpRatio == null ? "未知 / 不可用" : (bpRatio * 100).toFixed(1) + "%" + (bpBytes != null && bpMaxBytes != null ? `（${bpBytes.toLocaleString()} / ${bpMaxBytes.toLocaleString()} bytes）` : "");
+  const bpRateText = value => value == null ? "未知 / 不可用" : Number(value).toFixed(2) + " /s";
+  const bpFullText = bpRates.estimated_full_seconds == null ? "未知 / 不可用" : ageText(Number(bpRates.estimated_full_seconds));
+  const valueOrUnknown = value => value == null || value === "" ? "未知 / 不可用" : value;
+  const contractOk = bpStream.retention === "limits" && bpStream.discard === "old";
+  const contractText = `${valueOrUnknown(bpStream.retention)} / ${valueOrUnknown(bpStream.discard)}（NATS JetStream）`;
+  const maxGiB = bpMaxBytes != null ? (bpMaxBytes / (1024 * 1024 * 1024)).toFixed(0) : null;
+  const rows = [
+    ["Central writer（" + activeWriterName + "）", centralWriterReady ? "READY" : "未知 / 未验证", centralWriterReady ? "okrow" : "stale"],
+    ["Redpanda Connect /ready HTTP", redpandaStatusCode == null ? "未知 / 未验证（端口 " + redpandaPort + "）" : String(redpandaStatusCode) + "（端口 " + redpandaPort + "）", redpandaReady === true ? "okrow" : redpandaReady == null ? "stale" : "badrow"],
+    ["Redpanda Connect input / output", `${readScalar(redpandaRoots, ["input_connected"]) === true ? "connected" : "not connected"} / ${readScalar(redpandaRoots, ["output_connected"]) === true ? "connected" : "not connected"}`, redpandaReady === true ? "okrow" : "badrow"],
+    ["PostgreSQL 业务投影", redpandaReady === true ? "ingest_batch（不负责 ACK / cursor）" : "未知 / 未验证", redpandaReady === true ? "okrow" : "stale"],
+    ["旧 Bento /ready HTTP", bentoStatusCode == null ? "未使用 / 未验证（端口 " + bentoPort + "）" : String(bentoStatusCode) + "（端口 " + bentoPort + "）", "muted"],
+    ["旧 Publisher 状态", legacyEvidenceText || valueOrUnknown(publisherState), legacyEvidenceText ? "muted" : publisherState ? (publisherState === "ACTIVE" ? "warnrow" : "badrow") : "stale"],
+    ["旧 Publisher 校验错误", legacyEvidenceText || validationText, legacyEvidenceText ? "muted" : validationText === "未知 / 不可用" ? "stale" : "badrow"],
+    ["旧 MQTT cursor", legacyEvidenceText || (mqttCursor == null ? "未知 / 不可用" : String(mqttCursor)), legacyEvidenceText ? "muted" : mqttCursor == null ? "stale" : "warnrow"],
+    ["旧 Journal head", legacyEvidenceText || (journalHead == null ? "未知 / 不可用" : String(journalHead)), legacyEvidenceText ? "muted" : journalHead == null ? "stale" : "warnrow"],
+    ["旧 Journal head - MQTT cursor lag", legacyEvidenceText || (lag == null ? "未知 / 不可用" : String(lag)), legacyEvidenceText ? "muted" : lag == null ? "stale" : "badrow"],
+    ["Legacy Central ingestor MQTT connected", legacyWriterRetired ? "已退役 / 不参与当前写入" : valueOrUnknown(mqttConnected), legacyWriterRetired ? "muted" : mqttConnected === true ? "warnrow" : "stale"],
+    ["Legacy Central ingestor queue depth", legacyWriterRetired ? "已退役 / 不参与当前写入" : queueDepth == null ? "未知 / 不可用" : String(queueDepth), legacyWriterRetired ? "muted" : queueDepth == null ? "stale" : "warnrow"],
+    ["Legacy Central ingestor health", legacyWriterRetired ? "已退役 / 不参与当前写入" : valueOrUnknown(ingestorHealth), legacyWriterRetired ? "muted" : ingestorHealth ? "warnrow" : "stale"],
+    ["Legacy Central ingestor commit failures", legacyWriterRetired ? "已退役 / 不参与当前写入" : commitFailures == null ? "未知 / 不可用" : String(commitFailures), legacyWriterRetired ? "muted" : commitFailures == null ? "stale" : commitFailures ? "badrow" : "warnrow"],
+    ["Legacy Central ingestor 最后 received", legacyWriterRetired ? "已退役 / 不参与当前写入" : valueOrUnknown(lastReceived), legacyWriterRetired ? "muted" : lastReceived ? "warnrow" : "stale"],
+    ["Legacy Central ingestor 最后 committed", legacyWriterRetired ? "已退役 / 不参与当前写入" : valueOrUnknown(lastCommitted), legacyWriterRetired ? "muted" : lastCommitted ? "warnrow" : "stale"],
+    ["Committer 状态", committerText, legacyWriterRetired ? "muted" : committerState ? (committerState === "ACTIVE" ? "warnrow" : "badrow") : "stale"],
+    ["Realtime pending", legacyWriterRetired ? "已退役 / 不参与当前写入" : realtimePending == null ? "未知 / 不可用" : realtimePending.toLocaleString(), legacyWriterRetired ? "muted" : realtimePending === 0 ? "okrow" : "warnrow"],
+    ["History pending", legacyWriterRetired ? "已退役 / 不参与当前写入" : historyPending == null ? "未知 / 不可用" : historyPending.toLocaleString(), legacyWriterRetired ? "muted" : historyPending == null ? "stale" : "warnrow"],
+    ["Spool items", legacyWriterRetired ? "已退役 / 不参与当前写入" : spoolItems == null ? "未知 / 不可用" : spoolItems.toLocaleString(), legacyWriterRetired ? "muted" : spoolItems == null ? "stale" : "warnrow"],
+    ["Drain rate", legacyWriterRetired ? "已退役 / 不参与当前写入" : drainRate == null ? "未知 / 不可用" : String(drainRate), legacyWriterRetired ? "muted" : drainRate == null ? "stale" : "warnrow"],
+    ["Backpressure state", bpState || "NOT VERIFIED", bpState === "NORMAL" ? "okrow" : bpState === "WARNING" || bpState === "THROTTLED" ? "warnrow" : "badrow"],
+    ["JetStream occupancy", bpOccupancy, bpRatio != null && bpRatio < 0.70 ? "okrow" : bpRatio == null ? "stale" : bpRatio < 0.90 ? "warnrow" : "badrow"],
+    ["JetStream messages", bpMessages == null ? "未知 / 不可用" : bpMessages.toLocaleString(), bpMessages == null ? "stale" : "okrow"],
+    ["JetStream max age", bpMaxAgeSeconds == null ? "未知 / 不可用" : ageText(bpMaxAgeSeconds), bpMaxAgeSeconds == null ? "stale" : "okrow"],
+    ["JetStream discard policy", valueOrUnknown(bpStream.discard), bpStream.discard === "new" ? "okrow" : bpStream.discard == null ? "stale" : "badrow"],
+    ["Consumer pending / ACK pending / ACK lag", `${valueOrUnknown(bpConsumer.pending)} / ${valueOrUnknown(bpConsumer.ack_pending)} / ${valueOrUnknown(bpConsumer.ack_lag)}（占 max ${bpConsumer.max_ack_pending == null ? "未知" : bpConsumer.max_ack_pending}）`, bpConsumer.pending == null ? "stale" : (bpConsumer.pending || bpConsumer.ack_pending || bpConsumer.ack_lag) ? "warnrow" : "okrow"],
+    ["Writer input / output / output batches", `${bpRateText(bpRates.input_messages_per_second)} / ${bpRateText(bpRates.output_messages_per_second)} / ${bpRateText(bpRates.output_batch_per_second)}`, bpRates.input_messages_per_second == null ? "stale" : "warnrow"],
+    ["预计到达上限" + (maxGiB ? " " + maxGiB + " GiB" : ""), bpFullText, bpRates.estimated_full_seconds == null ? "stale" : bpRates.estimated_full_seconds < 600 ? "badrow" : bpRates.estimated_full_seconds < 1800 ? "warnrow" : "okrow"],
+    ["Writer errors / rejected", `${valueOrUnknown(bpWriter.output_error)} / ${valueOrUnknown(bpWriter.output_rejected)}`, (bpWriter.output_error || bpWriter.output_rejected) ? "badrow" : bpWriter.output_error == null ? "stale" : "okrow"],
+    ["JetStream contract", contractText, contractOk ? "okrow" : "badrow"],
+    ["Backpressure reason", bpReason || "未知 / 不可用", bpState === "NORMAL" ? "muted" : "badrow"],
+  ];
+  const table = clear(el("centralEvidenceTable")); table.appendChild(headerRow(["证据项", "当前值", "口径"]));
+  rows.forEach(rowData => { const row = document.createElement("tr"); row.append(textCell(rowData[0]), textCell(rowData[1], rowData[2]), textCell(rowData[0] === "Publisher 校验错误" ? "Publisher validation failure；来自当前状态文件" : "来自当前健康报告；缺失时不推断", "muted")); table.appendChild(row); });
+  const known = Boolean(evidence) && rows.some(rowData => rowData[1] !== "未知 / 不可用");
+  el("centralEvidenceTag").textContent = centralWriterReady && bpState === "NORMAL" ? "Central writer 正常" : known ? "证据有缺口" : "未知 / 不可用";
+  el("centralEvidenceTag").className = "tag " + (centralWriterReady && bpState === "NORMAL" ? "ok" : known ? "bad" : "neutral");
+  el("centralEvidenceMeta").textContent = "当前中央写入路径：Telegraf → NATS JetStream → Redpanda Connect → PostgreSQL；证据来源：" + displayEvidenceValue(evidenceSource) + "；证据时间：" + displayEvidenceValue(evidenceAt) + "；仅展示现有报告，不执行恢复动作。";
+}
+async function refresh() {
+  try {
+    const cacheBust = Date.now();
+    const [reportResponse, apiHealthResponse, latestResponse] = await Promise.all([
+      fetch("/api/system-health?t=" + cacheBust, {cache:"no-store", headers:{"Cache-Control":"no-cache"}}),
+      fetch("/api/health?t=" + cacheBust, {cache:"no-store", headers:{"Cache-Control":"no-cache"}}),
+      fetch("/api/latest?t=" + cacheBust, {cache:"no-store", headers:{"Cache-Control":"no-cache"}}),
+    ]);
+    if (!reportResponse.ok) throw new Error("系统事实报告 HTTP " + reportResponse.status);
+    const data = await reportResponse.json();
+    const apiHealthPayload = apiHealthResponse.ok ? await apiHealthResponse.json() : null;
+    const latestPayload = latestResponse.ok ? await latestResponse.json() : null;
+    const apiHealth = apiHealthPayload && apiHealthPayload.health;
+    const apiHealthError = !apiHealthResponse.ok ? "HTTP " + apiHealthResponse.status : !apiHealth ? "缺少 health 字段" : null;
+    const liveSource = latestPayload && latestPayload.live_source;
+    const latestApiError = !latestResponse.ok ? "HTTP " + latestResponse.status : !latestPayload || !latestPayload.live_points || typeof latestPayload.live_points !== "object" ? "缺少 live_points 字段" : null;
+    const latestError = latestApiError || (!liveSource || liveSource.live !== true ? "活动 OPC UA 采集器不可用（" + (liveSource?.error || liveSource?.state || "未提供状态") + "）" : null);
+    const health = data.system_health || {}; const windows = health.windows || {}; const mac = health.mac || {}; const wSec = windows.sections || {}; const wTruth = windows.truth || {}; const mTruth = mac.truth || {};
+    const matrix = health.plc_ownership;
+    const plcEvidenceError = !matrix || !Array.isArray(matrix.rows) ? "PLC 实际读取证据未知 / 未验证" : null;
+    const realtimeHealthIssue = apiHealth && (apiHealth.blocking_stale_sources || []).length ? "SmartOps 核心实时业务数据状态：" + apiHealth.status + "（见业务数据矩阵）" : null;
+    el("updateTime").textContent = "更新于 " + fmtTime(health.generated_at); const endpointIssues = [apiHealthError && "SmartOps /api/health 读取失败：" + apiHealthError, latestError && "SmartOps /api/latest 读取失败：" + latestError, realtimeHealthIssue, plcEvidenceError].filter(Boolean); const ok = Boolean(health.summary && health.summary.ok) && endpointIssues.length === 0; el("bannerDot").className = "dot " + (ok ? "ok" : "bad"); el("bannerTitle").textContent = ok ? "系统健康 · 全部正常" : "系统健康 · 有告警";
+    const issueNode = clear(el("issues")); [...(health.summary && health.summary.issues || []), ...endpointIssues].forEach(issueText => { const issue = document.createElement("div"); issue.className = "issue"; issue.textContent = "⚠ " + issueText; issueNode.appendChild(issue); });
+    const winIssue = !windows.reachable || (wSec.recent_errors && wSec.recent_errors.length); el("winTag").textContent = !windows.reachable ? "不可达" : winIssue ? "有错误" : "可达"; el("winTag").className = "tag " + (!windows.reachable ? "bad" : winIssue ? "warn" : "ok");
+    renderTasks(wSec.tasks, "winTasks"); renderProcesses(wTruth.processes, "winProcesses"); renderPorts(wSec.ports, wTruth.port_owners, "winPorts"); renderTruthData(windows, "winData");
+    const pg = wSec.postgres || {};
+    const pgAge = pg.age_s != null && Number.isFinite(Number(pg.age_s)) ? Number(pg.age_s) : timestampAge(pg.max_received_at);
+    const pgStatus = pg.freshness_status || (pgAge == null ? "unknown" : pgAge > 60 ? "stale" : "fresh");
+    const pgClass = pgStatus === "fresh" ? "fresh" : pgStatus === "unknown" ? "stale" : "stale";
+    const pgLatest = pgStatus === "error" ? (pg.freshness_error || "时间无法解析") : pg.max_received_at ? fmtTime(pg.max_received_at) : "未知";
+    setKV("winPg", [["最新数据", pgLatest, pgClass], ["最新数据年龄", ageText(pgAge), pgAge == null ? "stale" : ageClass(pgAge, 60)], ["10 分钟写入", (pg.rows_last_10min ?? "—") + " 行", Number(pg.rows_last_10min) > 0 ? "fresh" : "stale"], ["canonical", (pg.canonical_rows ?? "—") + " 点"], ["租约", (pg.lease_rows ?? "—") + " 条"], ["库大小", pg.db_size || "—"]]); renderErrors(wSec.recent_errors, "winErrors");
+    const macActive = Boolean(mTruth.acquisition_active); el("macRoleLabel").textContent = macActive ? "实际采集中 · 只读影子" : "容灾冷备用 · 家用"; el("macTag").textContent = macActive ? "实际采集中" : (mac.serve_pid ? "前端在线" : "不可用"); el("macTag").className = "tag " + (mac.serve_pid ? (macActive ? "warn" : "ok") : "bad"); renderTasks(mac.tasks, "macTasks"); renderProcesses(mTruth.processes, "macProcesses"); renderPorts(mac.ports, mTruth.port_owners, "macPorts"); renderMacData(mac);
+    const db = mac.smartops_db || {}; const dbAge = db.age_s != null && Number.isFinite(Number(db.age_s)) ? Number(db.age_s) : null; setKV("macSmartops", [["服务进程", mac.serve_pid ? "运行中 (PID " + mac.serve_pid + ")" : "未运行", mac.serve_pid ? "fresh" : "stale"], ["smartops.db", (db.size_gb ?? "—") + " GB"], ["写盘时间", ageText(dbAge), dbAge == null ? "stale" : ageClass(dbAge, 120)]]);
+    const status = mac.opcua_status || {}; setKV("link", [["OPC UA 主端点", status.endpoint_url || "—"], ["端点名称", status.endpoint_name || "—"], ["质量", "Good " + (status.counts?.good ?? "—") + " / Stale " + (status.counts?.stale ?? "—") + " / Bad " + (status.counts?.bad ?? "—")], ["映射完整", status.mapping_complete ? "是" : "否"], ["SmartOps 实时源", liveSource?.live ? ((liveSource.endpoint_name || "未知") + " · " + ageText(liveSource.age_seconds)) : "不可用 / 禁止展示旧值"], ["中央库状态", "Windows 主 / Mac 仅备份采集/冷备用"]]);
+    renderCentralEvidence(health, apiHealthPayload);
+    renderBusinessData(apiHealth, latestPayload, latestError, liveSource);
+    const unsafeDuplicateCount = nonNegativeInteger(matrix && matrix.unsafe_duplicate_count); const plcCountKnown = unsafeDuplicateCount != null; el("plcTag").textContent = plcEvidenceError || !plcCountKnown ? "未知 / 未验证" : unsafeDuplicateCount + " 个不安全重复读取"; el("plcTag").className = "tag " + (plcEvidenceError || !plcCountKnown || unsafeDuplicateCount ? "bad" : "ok"); renderPlcMatrix(matrix);
+  } catch (error) { el("bannerTitle").textContent = "系统健康 · 数据获取失败"; el("bannerDot").className = "dot bad"; el("updateTime").textContent = "更新时间不可用（报告获取失败）"; const issueNode = clear(el("issues")); const issue = document.createElement("div"); issue.className = "issue"; issue.textContent = "⚠ " + error; issueNode.appendChild(issue); }
+}
+refresh();
+setInterval(refresh, 30000);
+</script>
+</body>
+</html>

@@ -1,0 +1,114 @@
+<!doctype html>
+<html lang="zh-CN">
+<head>
+  <script defer src="/assets/demo.js"></script>
+  <meta charset="utf-8">
+  <meta name="viewport" content="width=device-width, initial-scale=1">
+  <title>供水数据 | 工艺水池智能运维</title>
+  <link rel="stylesheet" href="/assets/styles.css?v=20260704-pump-set-frequency-v2">
+  <script defer src="/assets/api.js?v=20260811-legacy-v2"></script>
+  <script defer src="/assets/charts.js?v=20260811-legacy-v2"></script>
+  <script defer src="/assets/components.js?v=20260811-legacy-v2"></script>
+  <script defer src="/assets/app.js?v=20261209-remove-only-metrics"></script>
+  <script defer src="/assets/pool-monitor.js?v=20261209-window"></script>
+</head>
+<body data-page="water-data">
+  <div class="app-shell">
+    <aside class="sidebar">
+      <a class="brand" href="/index.html"><span class="brand-mark"></span><span><strong>SmartOps</strong><small>Water Supply</small></span></a>
+      <nav class="nav">
+        <a class="nav-link" href="/index.html">总览看板</a>
+        <a class="nav-link" href="/devices.html">设备监控</a>
+        <a class="nav-link active" href="/water-data.html">供水数据</a>
+        <a class="nav-link" href="/chiller-data.html">冷冻数据</a>
+        <a class="nav-link" href="/gas-data.html">供气数据</a>
+        <a class="nav-link" href="/barrel-weight.html">料桶重量</a></nav>
+      <div class="sidebar-note">
+        <span class="status-dot status-warn"></span>
+        <span>三组供水泵一用一备，回水按自然回池展示</span>
+      </div>
+    </aside>
+    <main class="main">
+      <header class="topbar">
+        <div><p class="eyebrow">Water Supply</p><h1>供水数据</h1></div>
+        <div class="topbar-meta water-status-stack">
+          <span id="waterPlcStatus" class="pill pill-muted">供水PLC待采集</span>
+          <span class="water-status-line"><span id="apiStatus" class="pill pill-muted">连接中</span><span id="lastRefresh" class="muted">未刷新</span></span>
+        </div>
+      </header>
+
+      <section class="panel">
+        <div class="panel-head"><span class="eyebrow">Supply Snapshot</span><span class="muted">供水与三套冷却关联组</span></div>
+        <div id="waterMetrics"></div>
+      </section>
+
+      <section class="panel" id="esp32PoolMonitor">
+        <div class="panel-head"><div><span class="eyebrow">ESP32 POOL MONITOR</span><h2>水池水位与用水监测</h2></div><span class="pill pill-muted" data-pool-status>等待采集</span></div>
+        <div data-pool-values style="display:grid;grid-template-columns:repeat(auto-fit,minmax(180px,1fr));gap:16px"></div>
+        <p class="muted" data-pool-source>独立水池监测源</p>
+      </section>
+
+      <details id="waterDetailShell" class="detail-shell">
+        <summary>
+          <span><strong>运行细节与调试</strong><small>趋势、泵房、PLC 分组、回水与原始点位</small></span>
+          <span class="pill pill-muted">展开</span>
+        </summary>
+        <div class="detail-shell-body">
+          <section class="two-col">
+            <article class="panel">
+              <div class="panel-head"><span class="eyebrow">Temperature Trend</span><span class="muted">24h 供水侧温度</span></div>
+              <div id="waterTrendChart" class="chart-box large"></div>
+            </article>
+            <article class="panel">
+              <div class="panel-head"><span class="eyebrow">Pump Frequency</span><span class="muted">24h 水泵频率历史</span></div>
+              <div id="waterPumpFrequencyControls" class="trend-control-bar">
+                <div class="pump-toggle-grid" role="group" aria-label="选择水泵频率曲线">
+                  <label><input type="checkbox" value="water_pump_1_frequency_hz" data-pump-frequency-toggle checked><span>1#水泵</span></label>
+                  <label><input type="checkbox" value="water_pump_2_frequency_hz" data-pump-frequency-toggle checked><span>2#水泵</span></label>
+                  <label><input type="checkbox" value="water_pump_3_frequency_hz" data-pump-frequency-toggle checked><span>3#水泵</span></label>
+                  <label><input type="checkbox" value="water_pump_4_frequency_hz" data-pump-frequency-toggle checked><span>4#水泵</span></label>
+                  <label><input type="checkbox" value="water_pump_5_frequency_hz" data-pump-frequency-toggle checked><span>5#水泵</span></label>
+                  <label><input type="checkbox" value="water_pump_6_frequency_hz" data-pump-frequency-toggle checked><span>6#水泵</span></label>
+                </div>
+                <label class="trend-range-select">
+                  <span>时间</span>
+                  <select id="waterPumpFrequencyHours">
+                    <option value="24" selected>24小时</option>
+                    <option value="72">3天</option>
+                    <option value="168">7天</option>
+                    <option value="336">14天</option>
+                    <option value="720">30天</option>
+                  </select>
+                </label>
+              </div>
+              <div id="waterPumpFrequencyTrend" class="chart-box"></div>
+            </article>
+          </section>
+
+          <section class="panel">
+            <div class="panel-head"><span class="eyebrow">Pump Room</span><span class="muted">三组两台，一用一备</span></div>
+            <div id="waterPumpGroups" class="pump-group-grid"></div>
+          </section>
+
+          <section class="panel">
+            <div class="panel-head"><span class="eyebrow">PLC Groups</span><span class="muted">详细数据按设备分组折叠</span></div>
+            <div id="pumpTowerGroupedPanels" class="chiller-group-stack"></div>
+          </section>
+
+          <section class="panel">
+            <div class="panel-head"><span class="eyebrow">Return Inputs</span><span class="muted">车间回水自然回池</span></div>
+            <div id="waterReturnCards" class="trend-detail-list"></div>
+          </section>
+
+          <section class="panel">
+            <details id="pumpTowerRawDetails" class="raw-details">
+              <summary><span>原始点位/调试</span><small>展开查看 M 点、D 寄存器、REAL 字节序和全部原始值</small></summary>
+              <div id="waterPointTable"></div>
+            </details>
+          </section>
+        </div>
+      </details>
+    </main>
+  </div>
+</body>
+</html>

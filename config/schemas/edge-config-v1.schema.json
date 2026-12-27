@@ -1,0 +1,747 @@
+{
+  "$defs": {
+    "AccessMode": {
+      "description": "Point access mode enforced by the command plane and every driver.",
+      "enum": [
+        "READ_ONLY",
+        "READ_WRITE",
+        "COMMAND"
+      ],
+      "title": "AccessMode",
+      "type": "string"
+    },
+    "ApprovalPolicy": {
+      "description": "Minimum approval required before a command can reach a device.",
+      "enum": [
+        "NONE",
+        "ENGINEER",
+        "ADMIN"
+      ],
+      "title": "ApprovalPolicy",
+      "type": "string"
+    },
+    "CommandKind": {
+      "description": "Physical write semantics for a writable point.",
+      "enum": [
+        "SET_VALUE",
+        "PULSE"
+      ],
+      "title": "CommandKind",
+      "type": "string"
+    },
+    "CommandPlaneConfig": {
+      "additionalProperties": false,
+      "description": "Local command execution gate; live device writes remain opt-in.",
+      "properties": {
+        "allow_live_writes": {
+          "default": false,
+          "title": "Allow Live Writes",
+          "type": "boolean"
+        },
+        "default_timeout_ms": {
+          "default": 3000,
+          "maximum": 120000,
+          "minimum": 100,
+          "title": "Default Timeout Ms",
+          "type": "integer"
+        },
+        "enabled": {
+          "default": false,
+          "title": "Enabled",
+          "type": "boolean"
+        }
+      },
+      "title": "CommandPlaneConfig",
+      "type": "object"
+    },
+    "ConsolePublisherConfig": {
+      "additionalProperties": false,
+      "description": "Stage 1 publisher configuration.",
+      "properties": {
+        "enabled": {
+          "default": true,
+          "title": "Enabled",
+          "type": "boolean"
+        },
+        "type": {
+          "const": "console",
+          "default": "console",
+          "title": "Type",
+          "type": "string"
+        }
+      },
+      "title": "ConsolePublisherConfig",
+      "type": "object"
+    },
+    "DeviceConfig": {
+      "additionalProperties": false,
+      "description": "A Mock device and its point list.",
+      "properties": {
+        "area_id": {
+          "maxLength": 128,
+          "minLength": 1,
+          "pattern": "^[A-Za-z0-9][A-Za-z0-9._:-]*$",
+          "title": "Area Id",
+          "type": "string"
+        },
+        "connection": {
+          "additionalProperties": true,
+          "title": "Connection",
+          "type": "object"
+        },
+        "device_id": {
+          "maxLength": 128,
+          "minLength": 1,
+          "pattern": "^[A-Za-z0-9][A-Za-z0-9._:-]*$",
+          "title": "Device Id",
+          "type": "string"
+        },
+        "display_name": {
+          "title": "Display Name",
+          "type": "string"
+        },
+        "driver_options": {
+          "additionalProperties": true,
+          "title": "Driver Options",
+          "type": "object"
+        },
+        "driver_type": {
+          "const": "mock",
+          "default": "mock",
+          "title": "Driver Type",
+          "type": "string"
+        },
+        "enabled": {
+          "default": true,
+          "title": "Enabled",
+          "type": "boolean"
+        },
+        "line_id": {
+          "anyOf": [
+            {
+              "maxLength": 128,
+              "minLength": 1,
+              "pattern": "^[A-Za-z0-9][A-Za-z0-9._:-]*$",
+              "type": "string"
+            },
+            {
+              "type": "null"
+            }
+          ],
+          "default": null,
+          "title": "Line Id"
+        },
+        "points": {
+          "items": {
+            "$ref": "#/$defs/PointConfig"
+          },
+          "minItems": 1,
+          "title": "Points",
+          "type": "array"
+        },
+        "tags": {
+          "additionalProperties": {
+            "type": "string"
+          },
+          "title": "Tags",
+          "type": "object"
+        }
+      },
+      "required": [
+        "device_id",
+        "display_name",
+        "area_id",
+        "points"
+      ],
+      "title": "DeviceConfig",
+      "type": "object"
+    },
+    "Environment": {
+      "description": "Supported runtime environment modes.",
+      "enum": [
+        "development",
+        "test",
+        "production"
+      ],
+      "title": "Environment",
+      "type": "string"
+    },
+    "MockMode": {
+      "description": "Fault and value modes supported by the Mock driver.",
+      "enum": [
+        "constant",
+        "counter",
+        "random",
+        "sine",
+        "boolean_toggle",
+        "timeout",
+        "communication_error",
+        "bad_address",
+        "partial_failure",
+        "stale",
+        "crash"
+      ],
+      "title": "MockMode",
+      "type": "string"
+    },
+    "MockPointOptions": {
+      "additionalProperties": false,
+      "description": "Per-point behavior for the deterministic Mock driver.",
+      "properties": {
+        "amplitude": {
+          "default": 1.0,
+          "title": "Amplitude",
+          "type": "number"
+        },
+        "center": {
+          "default": 0.0,
+          "title": "Center",
+          "type": "number"
+        },
+        "delay_ms": {
+          "default": 0,
+          "maximum": 600000,
+          "minimum": 0,
+          "title": "Delay Ms",
+          "type": "integer"
+        },
+        "maximum": {
+          "default": 100.0,
+          "title": "Maximum",
+          "type": "number"
+        },
+        "minimum": {
+          "default": 0.0,
+          "title": "Minimum",
+          "type": "number"
+        },
+        "mode": {
+          "$ref": "#/$defs/MockMode",
+          "default": "constant"
+        },
+        "period_reads": {
+          "default": 20,
+          "minimum": 1,
+          "title": "Period Reads",
+          "type": "integer"
+        },
+        "readback_offset": {
+          "default": 1.0,
+          "title": "Readback Offset",
+          "type": "number"
+        },
+        "seed": {
+          "default": 0,
+          "title": "Seed",
+          "type": "integer"
+        },
+        "step": {
+          "default": 1.0,
+          "title": "Step",
+          "type": "number"
+        },
+        "value": {
+          "default": 0,
+          "title": "Value"
+        },
+        "write_delay_ms": {
+          "default": 0,
+          "maximum": 600000,
+          "minimum": 0,
+          "title": "Write Delay Ms",
+          "type": "integer"
+        },
+        "write_mode": {
+          "$ref": "#/$defs/MockWriteMode",
+          "default": "success"
+        }
+      },
+      "title": "MockPointOptions",
+      "type": "object"
+    },
+    "MockWriteMode": {
+      "description": "Deterministic physical-write outcomes exposed by the Mock driver.",
+      "enum": [
+        "success",
+        "reject",
+        "timeout",
+        "verify_mismatch"
+      ],
+      "title": "MockWriteMode",
+      "type": "string"
+    },
+    "OutboxConfig": {
+      "additionalProperties": false,
+      "description": "SQLite Outbox batching and retention limits.",
+      "properties": {
+        "busy_timeout_ms": {
+          "default": 5000,
+          "minimum": 1,
+          "title": "Busy Timeout Ms",
+          "type": "integer"
+        },
+        "cleanup_batch_size": {
+          "default": 500,
+          "maximum": 10000,
+          "minimum": 1,
+          "title": "Cleanup Batch Size",
+          "type": "integer"
+        },
+        "database_filename": {
+          "default": "edge.db",
+          "pattern": "^[A-Za-z0-9._-]+$",
+          "title": "Database Filename",
+          "type": "string"
+        },
+        "max_payload_bytes": {
+          "default": 262144,
+          "minimum": 4096,
+          "title": "Max Payload Bytes",
+          "type": "integer"
+        },
+        "max_samples": {
+          "default": 500,
+          "maximum": 5000,
+          "minimum": 1,
+          "title": "Max Samples",
+          "type": "integer"
+        },
+        "max_wait_ms": {
+          "default": 100,
+          "maximum": 10000,
+          "minimum": 1,
+          "title": "Max Wait Ms",
+          "type": "integer"
+        },
+        "sent_retention_seconds": {
+          "default": 3600,
+          "minimum": 60,
+          "title": "Sent Retention Seconds",
+          "type": "integer"
+        }
+      },
+      "title": "OutboxConfig",
+      "type": "object"
+    },
+    "PointConfig": {
+      "additionalProperties": false,
+      "description": "A point definition nested under one device.",
+      "properties": {
+        "access": {
+          "$ref": "#/$defs/AccessMode",
+          "default": "READ_ONLY"
+        },
+        "address": {
+          "title": "Address",
+          "type": "string"
+        },
+        "deadband": {
+          "anyOf": [
+            {
+              "minimum": 0,
+              "type": "number"
+            },
+            {
+              "type": "null"
+            }
+          ],
+          "default": null,
+          "title": "Deadband"
+        },
+        "display_name": {
+          "title": "Display Name",
+          "type": "string"
+        },
+        "driver_options": {
+          "$ref": "#/$defs/MockPointOptions"
+        },
+        "enabled": {
+          "default": true,
+          "title": "Enabled",
+          "type": "boolean"
+        },
+        "heartbeat_interval_ms": {
+          "anyOf": [
+            {
+              "minimum": 100,
+              "type": "integer"
+            },
+            {
+              "type": "null"
+            }
+          ],
+          "default": 60000,
+          "title": "Heartbeat Interval Ms"
+        },
+        "offset": {
+          "default": 0.0,
+          "title": "Offset",
+          "type": "number"
+        },
+        "point_id": {
+          "maxLength": 128,
+          "minLength": 1,
+          "pattern": "^[A-Za-z0-9][A-Za-z0-9._:-]*$",
+          "title": "Point Id",
+          "type": "string"
+        },
+        "poll_interval_ms": {
+          "default": 1000,
+          "minimum": 100,
+          "title": "Poll Interval Ms",
+          "type": "integer"
+        },
+        "publish_mode": {
+          "$ref": "#/$defs/PublishMode",
+          "default": "CHANGE_OR_HEARTBEAT"
+        },
+        "scale": {
+          "default": 1.0,
+          "title": "Scale",
+          "type": "number"
+        },
+        "stale_after_ms": {
+          "default": 3000,
+          "minimum": 100,
+          "title": "Stale After Ms",
+          "type": "integer"
+        },
+        "tags": {
+          "additionalProperties": {
+            "type": "string"
+          },
+          "title": "Tags",
+          "type": "object"
+        },
+        "timeout_ms": {
+          "anyOf": [
+            {
+              "minimum": 1,
+              "type": "integer"
+            },
+            {
+              "type": "null"
+            }
+          ],
+          "default": 1000,
+          "title": "Timeout Ms"
+        },
+        "unit": {
+          "anyOf": [
+            {
+              "type": "string"
+            },
+            {
+              "type": "null"
+            }
+          ],
+          "default": null,
+          "title": "Unit"
+        },
+        "value_type": {
+          "$ref": "#/$defs/ValueType"
+        },
+        "write_policy": {
+          "anyOf": [
+            {
+              "$ref": "#/$defs/WritePolicy"
+            },
+            {
+              "type": "null"
+            }
+          ],
+          "default": null
+        }
+      },
+      "required": [
+        "point_id",
+        "display_name",
+        "address",
+        "value_type"
+      ],
+      "title": "PointConfig",
+      "type": "object"
+    },
+    "PublishMode": {
+      "description": "Per-point publication policy.",
+      "enum": [
+        "ALL",
+        "CHANGE",
+        "CHANGE_OR_HEARTBEAT"
+      ],
+      "title": "PublishMode",
+      "type": "string"
+    },
+    "ValueType": {
+      "description": "Value types supported by the unified V1 data model.",
+      "enum": [
+        "BOOLEAN",
+        "INT8",
+        "UINT8",
+        "INT16",
+        "UINT16",
+        "INT32",
+        "UINT32",
+        "INT64",
+        "UINT64",
+        "FLOAT32",
+        "FLOAT64",
+        "STRING",
+        "BYTES",
+        "DATETIME"
+      ],
+      "title": "ValueType",
+      "type": "string"
+    },
+    "WritePolicy": {
+      "additionalProperties": false,
+      "description": "Default-deny limits and verification rules for one writable point.",
+      "properties": {
+        "allowed_values": {
+          "items": {},
+          "title": "Allowed Values",
+          "type": "array"
+        },
+        "approval_policy": {
+          "$ref": "#/$defs/ApprovalPolicy",
+          "default": "ENGINEER"
+        },
+        "command_kind": {
+          "$ref": "#/$defs/CommandKind",
+          "default": "SET_VALUE"
+        },
+        "cooldown_seconds": {
+          "default": 0,
+          "minimum": 0,
+          "title": "Cooldown Seconds",
+          "type": "number"
+        },
+        "maximum": {
+          "anyOf": [
+            {
+              "type": "number"
+            },
+            {
+              "type": "null"
+            }
+          ],
+          "default": null,
+          "title": "Maximum"
+        },
+        "maximum_change_per_command": {
+          "anyOf": [
+            {
+              "exclusiveMinimum": 0,
+              "type": "number"
+            },
+            {
+              "type": "null"
+            }
+          ],
+          "default": null,
+          "title": "Maximum Change Per Command"
+        },
+        "minimum": {
+          "anyOf": [
+            {
+              "type": "number"
+            },
+            {
+              "type": "null"
+            }
+          ],
+          "default": null,
+          "title": "Minimum"
+        },
+        "pulse_duration_ms": {
+          "anyOf": [
+            {
+              "maximum": 60000,
+              "minimum": 50,
+              "type": "integer"
+            },
+            {
+              "type": "null"
+            }
+          ],
+          "default": null,
+          "title": "Pulse Duration Ms"
+        },
+        "readback_required": {
+          "default": true,
+          "title": "Readback Required",
+          "type": "boolean"
+        },
+        "readback_tolerance": {
+          "default": 0,
+          "minimum": 0,
+          "title": "Readback Tolerance",
+          "type": "number"
+        },
+        "remote_mode_expected_value": {
+          "anyOf": [
+            {},
+            {
+              "type": "null"
+            }
+          ],
+          "default": null,
+          "title": "Remote Mode Expected Value"
+        },
+        "remote_mode_point_id": {
+          "anyOf": [
+            {
+              "maxLength": 128,
+              "minLength": 1,
+              "pattern": "^[A-Za-z0-9][A-Za-z0-9._:-]*$",
+              "type": "string"
+            },
+            {
+              "type": "null"
+            }
+          ],
+          "default": null,
+          "title": "Remote Mode Point Id"
+        },
+        "require_fresh_data_ms": {
+          "default": 3000,
+          "minimum": 100,
+          "title": "Require Fresh Data Ms",
+          "type": "integer"
+        },
+        "require_remote_mode": {
+          "default": false,
+          "title": "Require Remote Mode",
+          "type": "boolean"
+        },
+        "step": {
+          "anyOf": [
+            {
+              "exclusiveMinimum": 0,
+              "type": "number"
+            },
+            {
+              "type": "null"
+            }
+          ],
+          "default": null,
+          "title": "Step"
+        }
+      },
+      "title": "WritePolicy",
+      "type": "object"
+    }
+  },
+  "additionalProperties": false,
+  "description": "Complete immutable configuration package consumed by the Edge Agent.",
+  "properties": {
+    "commands": {
+      "$ref": "#/$defs/CommandPlaneConfig"
+    },
+    "config_version": {
+      "minimum": 1,
+      "title": "Config Version",
+      "type": "integer"
+    },
+    "devices": {
+      "items": {
+        "$ref": "#/$defs/DeviceConfig"
+      },
+      "minItems": 1,
+      "title": "Devices",
+      "type": "array"
+    },
+    "edge_node_id": {
+      "maxLength": 128,
+      "minLength": 1,
+      "pattern": "^[A-Za-z0-9][A-Za-z0-9._:-]*$",
+      "title": "Edge Node Id",
+      "type": "string"
+    },
+    "environment": {
+      "$ref": "#/$defs/Environment",
+      "default": "development"
+    },
+    "outbox": {
+      "$ref": "#/$defs/OutboxConfig"
+    },
+    "publisher": {
+      "$ref": "#/$defs/ConsolePublisherConfig"
+    },
+    "schema_version": {
+      "const": "1.1.0",
+      "default": "1.1.0",
+      "title": "Schema Version",
+      "type": "string"
+    },
+    "site_id": {
+      "maxLength": 128,
+      "minLength": 1,
+      "pattern": "^[A-Za-z0-9][A-Za-z0-9._:-]*$",
+      "title": "Site Id",
+      "type": "string"
+    },
+    "software_version": {
+      "default": "0.1.0",
+      "title": "Software Version",
+      "type": "string"
+    },
+    "tenant_id": {
+      "maxLength": 128,
+      "minLength": 1,
+      "pattern": "^[A-Za-z0-9][A-Za-z0-9._:-]*$",
+      "title": "Tenant Id",
+      "type": "string"
+    },
+    "worker_heartbeat_interval_seconds": {
+      "default": 0.5,
+      "exclusiveMinimum": 0,
+      "maximum": 30,
+      "title": "Worker Heartbeat Interval Seconds",
+      "type": "number"
+    },
+    "worker_heartbeat_timeout_seconds": {
+      "default": 3.0,
+      "exclusiveMinimum": 0,
+      "maximum": 120,
+      "title": "Worker Heartbeat Timeout Seconds",
+      "type": "number"
+    },
+    "worker_restart_backoff_seconds": {
+      "default": 0.1,
+      "maximum": 60,
+      "minimum": 0,
+      "title": "Worker Restart Backoff Seconds",
+      "type": "number"
+    },
+    "worker_restart_limit": {
+      "default": 5,
+      "maximum": 100,
+      "minimum": 0,
+      "title": "Worker Restart Limit",
+      "type": "integer"
+    },
+    "worker_restart_window_seconds": {
+      "default": 60.0,
+      "exclusiveMinimum": 0,
+      "title": "Worker Restart Window Seconds",
+      "type": "number"
+    },
+    "worker_startup_timeout_seconds": {
+      "default": 5.0,
+      "exclusiveMinimum": 0,
+      "maximum": 60,
+      "title": "Worker Startup Timeout Seconds",
+      "type": "number"
+    }
+  },
+  "required": [
+    "config_version",
+    "tenant_id",
+    "site_id",
+    "edge_node_id",
+    "devices"
+  ],
+  "title": "EdgeRuntimeConfig",
+  "type": "object"
+}

@@ -1,0 +1,10 @@
+[project]
+name = "idp-domain"
+version = "0.1.0"
+description = "Authoritative IDP domain models"
+requires-python = ">=3.12"
+dependencies = ["pydantic>=2.11,<3"]
+
+[build-system]
+requires = ["hatchling"]
+build-backend = "hatchling.build"

@@ -1,0 +1,119 @@
+<!doctype html>
+<html lang="zh-CN">
+<head>
+  <script defer src="/assets/demo.js"></script>
+  <meta charset="utf-8">
+  <meta name="viewport" content="width=device-width, initial-scale=1">
+  <title>总览看板 | 工艺水池智能运维</title>
+  <link rel="stylesheet" href="/assets/styles.css">
+  <script defer src="/assets/api.js?v=20260811-legacy-v2"></script>
+  <script defer src="/assets/charts.js?v=20260811-legacy-v2"></script>
+  <script defer src="/assets/components.js?v=20260811-legacy-v2"></script>
+  <script defer src="/assets/app.js?v=20260811-legacy-v2"></script>
+</head>
+<body data-page="dashboard">
+  <div class="app-shell">
+    <aside class="sidebar">
+      <a class="brand" href="/index.html">
+        <span class="brand-mark"></span>
+        <span>
+          <strong>SmartOps</strong>
+          <small>Process Pool 15-18°C</small>
+        </span>
+      </a>
+      <nav class="nav">
+        <a class="nav-link active" href="/index.html">总览看板</a>
+        <a class="nav-link" href="/devices.html">设备监控</a>
+        <a class="nav-link" href="/water-data.html">供水数据</a>
+        <a class="nav-link" href="/chiller-data.html">冷冻数据</a>
+        <a class="nav-link" href="/gas-data.html">供气数据</a>
+        <a class="nav-link" href="/barrel-weight.html">料桶重量</a>
+      </nav>
+      <div class="sidebar-note">
+        <span class="status-dot status-warn"></span>
+        <span>V1 只读建议模式，不下发控制指令</span>
+      </div>
+    </aside>
+    <main class="main">
+      <header class="topbar">
+        <div>
+          <p class="eyebrow">AI Operations Agent</p>
+          <h1>AI运维智能体驾驶舱</h1>
+        </div>
+        <div class="topbar-meta">
+          <span id="agentStatus" class="pill pill-ok">连接中</span>
+          <span id="apiStatus" class="pill pill-muted">连接中</span>
+          <span id="lastRefresh" class="muted">未刷新</span>
+        </div>
+      </header>
+
+      <section class="panel ops-hero-panel">
+        <div class="panel-head">
+          <span class="eyebrow">Core Inputs</span>
+          <span class="muted">水池水温 + 三路车间回水</span>
+        </div>
+        <div id="returnSummary" class="return-strip hero-return-strip"></div>
+        <div class="pool-chart-card">
+          <div class="panel-head">
+            <span class="eyebrow">Pool Temperature 24h</span>
+            <span class="muted">最高 / 最低 / 平均</span>
+          </div>
+          <div id="poolStats24h" class="pool-stats-panel"></div>
+        </div>
+      </section>
+
+      <section class="panel tower-table-panel">
+        <div class="panel-head">
+          <span class="eyebrow">Cooling Tower Work Table</span>
+          <a href="/devices.html" class="link">设备详情</a>
+        </div>
+        <div class="tower-standard-stack">
+          <div id="towerStandardCard" class="tower-standard-card"></div>
+          <div id="towerWorkTable"></div>
+        </div>
+      </section>
+
+      <section class="panel">
+        <div class="panel-head">
+          <span class="eyebrow">Decision & Trend</span>
+          <a href="/recommendations.html" class="link">完整建议</a>
+        </div>
+        <div id="nextActions" class="action-list"></div>
+      </section>
+
+      <details class="panel debug-details">
+        <summary>
+          <span>
+            <span class="eyebrow">Debug Data</span>
+            <strong>展开调试数据</strong>
+          </span>
+          <span class="muted">环境明细、资产状态、24h趋势</span>
+        </summary>
+        <section class="debug-grid">
+          <article>
+            <div class="panel-head">
+              <span class="eyebrow">Environment</span>
+              <span class="muted">详细环境数据</span>
+            </div>
+            <div id="environmentCards" class="metric-grid"></div>
+          </article>
+          <article>
+            <div class="panel-head">
+              <span class="eyebrow">Assets</span>
+              <a href="/devices.html" class="link">设备页</a>
+            </div>
+            <div id="deviceCards" class="device-grid compact"></div>
+          </article>
+          <article class="debug-wide">
+            <div class="panel-head">
+              <span class="eyebrow">24h Trend</span>
+              <a href="/trends.html" class="link">趋势页</a>
+            </div>
+            <div id="dashboardTrend" class="chart-box"></div>
+          </article>
+        </section>
+      </details>
+    </main>
+  </div>
+</body>
+</html>

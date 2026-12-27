@@ -1,0 +1,17 @@
+[project]
+name = "idp-driver-mock"
+version = "0.1.0"
+description = "Deterministic IDP mock driver"
+requires-python = ">=3.12"
+dependencies = [
+  "idp-domain",
+  "idp-driver-base",
+]
+
+[tool.uv.sources]
+idp-domain = { workspace = true }
+idp-driver-base = { workspace = true }
+
+[build-system]
+requires = ["hatchling"]
+build-backend = "hatchling.build"

@@ -1,0 +1,91 @@
+schema_version: 1.1.0
+config_version: 1
+environment: development
+tenant_id: demo-company
+site_id: demo-plant
+edge_node_id: demo-edge-01
+software_version: 0.1.0
+
+worker_startup_timeout_seconds: 5
+worker_heartbeat_interval_seconds: 0.2
+worker_heartbeat_timeout_seconds: 2
+worker_restart_limit: 3
+worker_restart_window_seconds: 60
+worker_restart_backoff_seconds: 0.05
+
+outbox:
+  database_filename: edge.db
+  busy_timeout_ms: 5000
+  max_payload_bytes: 262144
+  max_samples: 500
+  max_wait_ms: 100
+  sent_retention_seconds: 3600
+  cleanup_batch_size: 500
+
+commands:
+  enabled: false
+  allow_live_writes: false
+  default_timeout_ms: 3000
+
+publisher:
+  type: console
+  enabled: true
+
+devices:
+  - device_id: DEMO.LINE01.PLC01
+    display_name: 一号模拟PLC
+    area_id: PACKING
+    line_id: LINE01
+    driver_type: mock
+    points:
+      - point_id: DEMO.LINE01.PLC01.SPEED
+        display_name: 产线速度
+        address: mock://counter/speed
+        value_type: FLOAT64
+        poll_interval_ms: 1000
+        timeout_ms: 800
+        unit: piece/min
+        scale: 1
+        offset: 0
+        deadband: 0.5
+        stale_after_ms: 3000
+        publish_mode: CHANGE_OR_HEARTBEAT
+        heartbeat_interval_ms: 60000
+        driver_options:
+          mode: counter
+          value: 100
+          step: 1
+
+      - point_id: DEMO.LINE01.PLC01.RUNNING
+        display_name: 运行状态
+        address: mock://toggle/running
+        value_type: BOOLEAN
+        poll_interval_ms: 1000
+        timeout_ms: 800
+        stale_after_ms: 3000
+        publish_mode: ALL
+        heartbeat_interval_ms: null
+        driver_options:
+          mode: boolean_toggle
+
+  - device_id: DEMO.UTIL.METER01
+    display_name: 公用工程模拟仪表
+    area_id: UTILITY
+    driver_type: mock
+    points:
+      - point_id: DEMO.UTIL.METER01.PRESSURE
+        display_name: 压力
+        address: mock://random/pressure
+        value_type: FLOAT32
+        poll_interval_ms: 1000
+        timeout_ms: 800
+        unit: bar
+        deadband: 0.1
+        stale_after_ms: 3000
+        publish_mode: CHANGE
+        heartbeat_interval_ms: null
+        driver_options:
+          mode: random
+          seed: 42
+          minimum: 4.5
+          maximum: 5.5

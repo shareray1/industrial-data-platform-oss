@@ -1,0 +1,16 @@
+[
+  {
+    "device_id": "demo.device-01",
+    "point_id": "demo.device-01.temperature",
+    "value_type": "FLOAT64",
+    "value": 21.5,
+    "quality": "GOOD",
+    "leader_edge_node_id": "demo-edge",
+    "fencing_token": 1,
+    "sequence": 1,
+    "discrepancy": false,
+    "source_count": 1,
+    "edge_time": "2026-01-01T00:00:00Z",
+    "received_at": "2026-01-01T00:00:00Z"
+  }
+]

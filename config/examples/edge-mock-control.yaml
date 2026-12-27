@@ -1,0 +1,109 @@
+schema_version: 1.1.0
+config_version: 2
+environment: test
+tenant_id: demo-company
+site_id: demo-plant
+edge_node_id: demo-edge-control-01
+software_version: 0.2.0
+
+worker_startup_timeout_seconds: 5
+worker_heartbeat_interval_seconds: 0.2
+worker_heartbeat_timeout_seconds: 2
+worker_restart_limit: 3
+worker_restart_window_seconds: 60
+worker_restart_backoff_seconds: 0.05
+
+outbox:
+  database_filename: edge-control.db
+  busy_timeout_ms: 5000
+  max_payload_bytes: 262144
+  max_samples: 500
+  max_wait_ms: 100
+  sent_retention_seconds: 3600
+  cleanup_batch_size: 500
+
+commands:
+  enabled: true
+  allow_live_writes: false
+  default_timeout_ms: 3000
+
+publisher:
+  type: console
+  enabled: true
+
+devices:
+  - device_id: DEMO.COOLING.PUMP01
+    display_name: 冷却系统模拟水泵
+    area_id: UTILITY
+    driver_type: mock
+    points:
+      - point_id: DEMO.COOLING.PUMP01.FREQUENCY_SETPOINT
+        display_name: 水泵频率设定值
+        address: mock://setpoint/frequency
+        value_type: FLOAT32
+        access: READ_WRITE
+        write_policy:
+          command_kind: SET_VALUE
+          minimum: 20
+          maximum: 100
+          step: 0.1
+          maximum_change_per_command: 5
+          cooldown_seconds: 10
+          require_fresh_data_ms: 3000
+          require_remote_mode: true
+          remote_mode_point_id: DEMO.COOLING.PUMP01.REMOTE_MODE
+          remote_mode_expected_value: true
+          readback_required: true
+          readback_tolerance: 0.05
+          approval_policy: ENGINEER
+        poll_interval_ms: 1000
+        timeout_ms: 800
+        unit: Hz
+        deadband: 0.1
+        stale_after_ms: 3000
+        publish_mode: CHANGE_OR_HEARTBEAT
+        heartbeat_interval_ms: 60000
+        driver_options:
+          mode: constant
+          value: 50
+          write_mode: success
+
+      - point_id: DEMO.COOLING.PUMP01.REMOTE_MODE
+        display_name: 远程控制允许
+        address: mock://status/remote-mode
+        value_type: BOOLEAN
+        poll_interval_ms: 1000
+        timeout_ms: 800
+        stale_after_ms: 3000
+        publish_mode: ALL
+        heartbeat_interval_ms: null
+        driver_options:
+          mode: constant
+          value: true
+
+      - point_id: DEMO.COOLING.PUMP01.ALARM_RESET
+        display_name: 报警复位命令
+        address: mock://command/alarm-reset
+        value_type: BOOLEAN
+        access: COMMAND
+        write_policy:
+          command_kind: PULSE
+          allowed_values: [true]
+          cooldown_seconds: 30
+          require_fresh_data_ms: 3000
+          require_remote_mode: true
+          remote_mode_point_id: DEMO.COOLING.PUMP01.REMOTE_MODE
+          remote_mode_expected_value: true
+          readback_required: false
+          readback_tolerance: 0
+          approval_policy: ENGINEER
+          pulse_duration_ms: 500
+        poll_interval_ms: 1000
+        timeout_ms: 800
+        stale_after_ms: 3000
+        publish_mode: CHANGE
+        heartbeat_interval_ms: null
+        driver_options:
+          mode: constant
+          value: false
+          write_mode: success
